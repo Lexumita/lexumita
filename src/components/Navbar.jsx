@@ -52,7 +52,12 @@ export default function Navbar() {
     return () => window.removeEventListener('scroll', h)
   }, [])
 
-  useEffect(() => { setMenuOpen(false) }, [location])
+  // Cambiando pagina si chiude il menu; e la tendina, che resta aperta finché una sua voce ha il fuoco (10-11-2026)
+  useEffect(() => {
+    setMenuOpen(false)
+    const attivo = document.activeElement
+    if (attivo instanceof HTMLElement && attivo.closest('header')) attivo.blur()
+  }, [location])
 
   const homeUtente = profile?.role ? HOME_PER_RUOLO[profile.role] ?? '/' : null
   const labelUtente = profile?.nome || t('navbar.la_mia_area')
