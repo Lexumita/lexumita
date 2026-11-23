@@ -186,179 +186,15 @@ export default function PerAvvocati() {
                     </p>
                 </div>
 
-                <a href="#multi-accesso" className="absolute bottom-8 left-1/2 -translate-x-1/2 text-nebbia/20 animate-bounce">
+                <a href="#clienti" className="absolute bottom-8 left-1/2 -translate-x-1/2 text-nebbia/20 animate-bounce">
                     <ChevronDown size={20} />
                 </a>
             </section>
 
             {/* ══════════════════════════════════════════
-          2. MULTI-ACCESSO E GESTIONE STUDIO
+          2. GESTIONALE CLIENTI E PAGAMENTI
       ══════════════════════════════════════════ */}
-            <section id="multi-accesso" className="py-24 px-6 border-t border-white/5">
-                <div className="max-w-5xl mx-auto">
-
-                    <FadeIn className="text-center mb-16 max-w-2xl mx-auto">
-                        <SectionLabel>{t('multi_accesso.label')}</SectionLabel>
-                        <h2 className="font-display text-3xl md:text-4xl font-light text-nebbia mb-4">
-                            <Trans t={t} i18nKey="multi_accesso.title"
-                                components={{ hl: <span className="text-oro" /> }} />
-                        </h2>
-                        <p className="font-body text-base text-nebbia/40 leading-relaxed">
-                            {t('multi_accesso.subtitle')}
-                        </p>
-                    </FadeIn>
-
-                    <FeatureRow
-                        icon={Users}
-                        title={t('multi_accesso.feature_title')}
-                        text={t('multi_accesso.feature_text')}
-                        points={lista('multi_accesso.points')}
-                    >
-                        <VisualBlock label={t('multi_accesso.visual_label')}>
-                            <div className="space-y-2">
-                                <p className="font-body text-[10px] text-nebbia/30 uppercase tracking-widest mb-3">{t('multi_accesso.team_label')}</p>
-                                {lista('multi_accesso.members').map(({ nome, ruolo, avatar, accesso }, i) => (
-                                    <div key={nome} className="flex items-center gap-3 p-2.5 bg-petrolio/50 border border-white/5">
-                                        <div className="w-8 h-8 flex items-center justify-center border border-oro/20 bg-oro/5 text-oro font-body text-[10px] font-medium shrink-0">
-                                            {avatar}
-                                        </div>
-                                        <div className="flex-1 min-w-0">
-                                            <p className="font-body text-xs text-nebbia/70 truncate">{nome}</p>
-                                            <p className="font-body text-[10px] text-nebbia/30">{ruolo}</p>
-                                        </div>
-                                        <span className={`font-body text-[10px] px-2 py-0.5 border shrink-0 ${COLORI_MEMBRI[i] === 'oro'
-                                            ? 'bg-oro/10 border-oro/25 text-oro/80'
-                                            : 'bg-salvia/10 border-salvia/25 text-salvia/80'
-                                            }`}>
-                                            {accesso}
-                                        </span>
-                                    </div>
-                                ))}
-                                <div className="flex items-center gap-2 p-2.5 bg-oro/5 border border-oro/15 mt-2">
-                                    <ShieldCheck size={11} className="text-oro shrink-0" />
-                                    <p className="font-body text-[11px] text-nebbia/55 leading-snug">
-                                        {t('multi_accesso.note')}
-                                    </p>
-                                </div>
-                            </div>
-                        </VisualBlock>
-                    </FeatureRow>
-
-                </div>
-            </section>
-
-            {/* ══════════════════════════════════════════
-          3. COLLABORAZIONE SULLA PRATICA
-      ══════════════════════════════════════════ */}
-            <section className="py-24 px-6 bg-slate/20 border-t border-white/5">
-                <div className="max-w-5xl mx-auto">
-
-                    <FadeIn className="text-center mb-16 max-w-2xl mx-auto">
-                        <SectionLabel color="salvia">{t('collaborazione.label')}</SectionLabel>
-                        <h2 className="font-display text-3xl md:text-4xl font-light text-nebbia mb-4">
-                            <Trans t={t} i18nKey="collaborazione.title"
-                                components={{ hl: <span className="text-salvia" /> }} />
-                        </h2>
-                        <p className="font-body text-base text-nebbia/40 leading-relaxed">
-                            {t('collaborazione.subtitle')}
-                        </p>
-                    </FadeIn>
-
-                    <FeatureRow
-                        icon={UserCheck}
-                        title={t('collaborazione.feature_title')}
-                        text={t('collaborazione.feature_text')}
-                        points={lista('collaborazione.points')}
-                        reverse
-                    >
-                        <VisualBlock label={t('collaborazione.visual_label')} accent="salvia">
-                            <div className="space-y-3">
-                                <div className="flex items-center justify-between pb-2 border-b border-white/5">
-                                    <span className="font-body text-[10px] text-nebbia/30 uppercase tracking-widest">{t('collaborazione.assigned_label')}</span>
-                                    <span className="font-body text-[10px] text-salvia">{t('collaborazione.assigned_count')}</span>
-                                </div>
-                                <div className="flex gap-2">
-                                    {lista('collaborazione.avatars').map((a, i) => (
-                                        <div key={a} className={`w-7 h-7 flex items-center justify-center border text-[10px] font-medium ${i === 0 ? 'bg-oro/10 border-oro/25 text-oro' : 'bg-salvia/10 border-salvia/25 text-salvia'
-                                            }`}>{a}</div>
-                                    ))}
-                                    <span className="font-body text-[10px] text-nebbia/30 self-center ml-1">{t('collaborazione.assigned_names')}</span>
-                                </div>
-
-                                <div className="pt-3 border-t border-white/5">
-                                    <p className="font-body text-[10px] text-nebbia/30 uppercase tracking-widest mb-2">{t('collaborazione.research_label')}</p>
-                                    <div className="space-y-1.5">
-                                        {lista('collaborazione.research').map(({ titolo, autore }, i) => (
-                                            <div key={titolo} className="flex items-center gap-2 p-2 bg-petrolio/50 border border-white/5">
-                                                <Bookmark size={9} className={ACCENTI_RICERCHE[i] === 'oro' ? 'text-oro' : 'text-salvia'} />
-                                                <span className="font-body text-[11px] text-nebbia/65 flex-1 truncate">{titolo}</span>
-                                                <span className={`font-body text-[9px] px-1.5 py-0.5 border ${ACCENTI_RICERCHE[i] === 'oro' ? 'bg-oro/10 border-oro/25 text-oro/80' : 'bg-salvia/10 border-salvia/25 text-salvia/80'
-                                                    }`}>{autore}</span>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-
-                                <div className="flex items-start gap-2 p-2.5 bg-salvia/5 border border-salvia/15 mt-2">
-                                    <Sparkles size={11} className="text-salvia shrink-0 mt-0.5" />
-                                    <p className="font-body text-[11px] text-nebbia/55 leading-snug">
-                                        <Trans t={t} i18nKey="collaborazione.lex_suggestion"
-                                            components={{ hl: <span className="text-salvia" /> }} />
-                                    </p>
-                                </div>
-                            </div>
-                        </VisualBlock>
-                    </FeatureRow>
-
-                </div>
-            </section>
-
-            {/* ══════════════════════════════════════════
-          4. CALENDARIO E APPUNTAMENTI
-      ══════════════════════════════════════════ */}
-            <section className="py-24 px-6 border-t border-white/5">
-                <div className="max-w-5xl mx-auto">
-
-                    <FeatureRow
-                        icon={Calendar}
-                        title={t('calendario.feature_title')}
-                        text={t('calendario.feature_text')}
-                        points={lista('calendario.points')}
-                    >
-                        <VisualBlock label={t('calendario.visual_label')}>
-                            <div className="space-y-2.5">
-                                <div className="grid grid-cols-7 gap-1 mb-3">
-                                    {lista('calendario.days').map((g, i) => (
-                                        <div key={i} className={`text-center font-body text-[10px] py-1 ${i === 2 ? 'bg-oro/15 text-oro' : 'text-nebbia/30'}`}>
-                                            <div className="uppercase">{g}</div>
-                                            <div className="text-nebbia/50 text-[11px] font-medium mt-0.5">{18 + i}</div>
-                                        </div>
-                                    ))}
-                                </div>
-
-                                <div className="space-y-1.5">
-                                    {lista('calendario.events').map(({ ora, titolo, sottotitolo }, i) => (
-                                        <div key={titolo} className="flex items-center gap-3 p-2 bg-petrolio/50 border border-white/5">
-                                            <div className={`font-body text-[10px] font-medium px-1.5 py-0.5 border shrink-0 ${COLORI_EVENTI[i] === 'oro' ? 'bg-oro/10 border-oro/25 text-oro/80' : 'bg-salvia/10 border-salvia/25 text-salvia/80'
-                                                }`}>{ora}</div>
-                                            <div className="flex-1 min-w-0">
-                                                <p className="font-body text-[11px] text-nebbia/70 truncate">{titolo}</p>
-                                                <p className="font-body text-[10px] text-nebbia/30">{sottotitolo}</p>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                        </VisualBlock>
-                    </FeatureRow>
-
-                </div>
-            </section>
-
-            {/* ══════════════════════════════════════════
-          5. GESTIONALE CLIENTI E PAGAMENTI
-      ══════════════════════════════════════════ */}
-            <section className="py-24 px-6 bg-slate/20 border-t border-white/5">
+            <section id="clienti" className="py-24 px-6 border-t border-white/5">
                 <div className="max-w-5xl mx-auto">
 
                     <FeatureRow
@@ -366,7 +202,6 @@ export default function PerAvvocati() {
                         title={t('clienti.feature_title')}
                         text={t('clienti.feature_text')}
                         points={lista('clienti.points')}
-                        reverse
                     >
                         <VisualBlock label={t('clienti.visual_label')}>
                             <div className="space-y-3">
@@ -407,7 +242,50 @@ export default function PerAvvocati() {
             </section>
 
             {/* ══════════════════════════════════════════
-          6. ARCHIVIO INTELLIGENTE
+          3. CALENDARIO E APPUNTAMENTI
+      ══════════════════════════════════════════ */}
+            <section className="py-24 px-6 bg-slate/20 border-t border-white/5">
+                <div className="max-w-5xl mx-auto">
+
+                    <FeatureRow
+                        icon={Calendar}
+                        title={t('calendario.feature_title')}
+                        text={t('calendario.feature_text')}
+                        points={lista('calendario.points')}
+                        reverse
+                    >
+                        <VisualBlock label={t('calendario.visual_label')}>
+                            <div className="space-y-2.5">
+                                <div className="grid grid-cols-7 gap-1 mb-3">
+                                    {lista('calendario.days').map((g, i) => (
+                                        <div key={i} className={`text-center font-body text-[10px] py-1 ${i === 2 ? 'bg-oro/15 text-oro' : 'text-nebbia/30'}`}>
+                                            <div className="uppercase">{g}</div>
+                                            <div className="text-nebbia/50 text-[11px] font-medium mt-0.5">{18 + i}</div>
+                                        </div>
+                                    ))}
+                                </div>
+
+                                <div className="space-y-1.5">
+                                    {lista('calendario.events').map(({ ora, titolo, sottotitolo }, i) => (
+                                        <div key={titolo} className="flex items-center gap-3 p-2 bg-petrolio/50 border border-white/5">
+                                            <div className={`font-body text-[10px] font-medium px-1.5 py-0.5 border shrink-0 ${COLORI_EVENTI[i] === 'oro' ? 'bg-oro/10 border-oro/25 text-oro/80' : 'bg-salvia/10 border-salvia/25 text-salvia/80'
+                                                }`}>{ora}</div>
+                                            <div className="flex-1 min-w-0">
+                                                <p className="font-body text-[11px] text-nebbia/70 truncate">{titolo}</p>
+                                                <p className="font-body text-[10px] text-nebbia/30">{sottotitolo}</p>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </VisualBlock>
+                    </FeatureRow>
+
+                </div>
+            </section>
+
+            {/* ══════════════════════════════════════════
+          4. ARCHIVIO INTELLIGENTE
       ══════════════════════════════════════════ */}
             <section className="py-24 px-6 border-t border-white/5">
                 <div className="max-w-5xl mx-auto">
@@ -427,7 +305,7 @@ export default function PerAvvocati() {
             </section>
 
             {/* ══════════════════════════════════════════
-          7. LEX AI
+          5. LEX AI
       ══════════════════════════════════════════ */}
             <section className="py-24 px-6 bg-slate/20 border-t border-white/5 relative overflow-hidden">
                 <div className="absolute inset-0 pointer-events-none">
@@ -499,7 +377,7 @@ export default function PerAvvocati() {
             </section>
 
             {/* ══════════════════════════════════════════
-          8. CONTABILITÀ INTEGRATA
+          6. CONTABILITÀ INTEGRATA
       ══════════════════════════════════════════ */}
             <section className="py-24 px-6 border-t border-white/5">
                 <div className="max-w-5xl mx-auto">
@@ -738,9 +616,131 @@ export default function PerAvvocati() {
             </section>
 
             {/* ══════════════════════════════════════════
-          8. BANCA DATI CONDIVISA (cenno breve)
+          7. MULTI-ACCESSO E GESTIONE STUDIO
+      ══════════════════════════════════════════ */}
+            <section id="multi-accesso" className="py-24 px-6 bg-slate/20 border-t border-white/5">
+                <div className="max-w-5xl mx-auto">
+
+                    <FadeIn className="text-center mb-16 max-w-2xl mx-auto">
+                        <SectionLabel>{t('multi_accesso.label')}</SectionLabel>
+                        <h2 className="font-display text-3xl md:text-4xl font-light text-nebbia mb-4">
+                            <Trans t={t} i18nKey="multi_accesso.title"
+                                components={{ hl: <span className="text-oro" /> }} />
+                        </h2>
+                        <p className="font-body text-base text-nebbia/40 leading-relaxed">
+                            {t('multi_accesso.subtitle')}
+                        </p>
+                    </FadeIn>
+
+                    <FeatureRow
+                        icon={Users}
+                        title={t('multi_accesso.feature_title')}
+                        text={t('multi_accesso.feature_text')}
+                        points={lista('multi_accesso.points')}
+                        reverse
+                    >
+                        <VisualBlock label={t('multi_accesso.visual_label')}>
+                            <div className="space-y-2">
+                                <p className="font-body text-[10px] text-nebbia/30 uppercase tracking-widest mb-3">{t('multi_accesso.team_label')}</p>
+                                {lista('multi_accesso.members').map(({ nome, ruolo, avatar, accesso }, i) => (
+                                    <div key={nome} className="flex items-center gap-3 p-2.5 bg-petrolio/50 border border-white/5">
+                                        <div className="w-8 h-8 flex items-center justify-center border border-oro/20 bg-oro/5 text-oro font-body text-[10px] font-medium shrink-0">
+                                            {avatar}
+                                        </div>
+                                        <div className="flex-1 min-w-0">
+                                            <p className="font-body text-xs text-nebbia/70 truncate">{nome}</p>
+                                            <p className="font-body text-[10px] text-nebbia/30">{ruolo}</p>
+                                        </div>
+                                        <span className={`font-body text-[10px] px-2 py-0.5 border shrink-0 ${COLORI_MEMBRI[i] === 'oro'
+                                            ? 'bg-oro/10 border-oro/25 text-oro/80'
+                                            : 'bg-salvia/10 border-salvia/25 text-salvia/80'
+                                            }`}>
+                                            {accesso}
+                                        </span>
+                                    </div>
+                                ))}
+                                <div className="flex items-center gap-2 p-2.5 bg-oro/5 border border-oro/15 mt-2">
+                                    <ShieldCheck size={11} className="text-oro shrink-0" />
+                                    <p className="font-body text-[11px] text-nebbia/55 leading-snug">
+                                        {t('multi_accesso.note')}
+                                    </p>
+                                </div>
+                            </div>
+                        </VisualBlock>
+                    </FeatureRow>
+
+                </div>
+            </section>
+
+            {/* ══════════════════════════════════════════
+          8. COLLABORAZIONE SULLA PRATICA
       ══════════════════════════════════════════ */}
             <section className="py-24 px-6 border-t border-white/5">
+                <div className="max-w-5xl mx-auto">
+
+                    <FadeIn className="text-center mb-16 max-w-2xl mx-auto">
+                        <SectionLabel color="salvia">{t('collaborazione.label')}</SectionLabel>
+                        <h2 className="font-display text-3xl md:text-4xl font-light text-nebbia mb-4">
+                            <Trans t={t} i18nKey="collaborazione.title"
+                                components={{ hl: <span className="text-salvia" /> }} />
+                        </h2>
+                        <p className="font-body text-base text-nebbia/40 leading-relaxed">
+                            {t('collaborazione.subtitle')}
+                        </p>
+                    </FadeIn>
+
+                    <FeatureRow
+                        icon={UserCheck}
+                        title={t('collaborazione.feature_title')}
+                        text={t('collaborazione.feature_text')}
+                        points={lista('collaborazione.points')}
+                    >
+                        <VisualBlock label={t('collaborazione.visual_label')} accent="salvia">
+                            <div className="space-y-3">
+                                <div className="flex items-center justify-between pb-2 border-b border-white/5">
+                                    <span className="font-body text-[10px] text-nebbia/30 uppercase tracking-widest">{t('collaborazione.assigned_label')}</span>
+                                    <span className="font-body text-[10px] text-salvia">{t('collaborazione.assigned_count')}</span>
+                                </div>
+                                <div className="flex gap-2">
+                                    {lista('collaborazione.avatars').map((a, i) => (
+                                        <div key={a} className={`w-7 h-7 flex items-center justify-center border text-[10px] font-medium ${i === 0 ? 'bg-oro/10 border-oro/25 text-oro' : 'bg-salvia/10 border-salvia/25 text-salvia'
+                                            }`}>{a}</div>
+                                    ))}
+                                    <span className="font-body text-[10px] text-nebbia/30 self-center ml-1">{t('collaborazione.assigned_names')}</span>
+                                </div>
+
+                                <div className="pt-3 border-t border-white/5">
+                                    <p className="font-body text-[10px] text-nebbia/30 uppercase tracking-widest mb-2">{t('collaborazione.research_label')}</p>
+                                    <div className="space-y-1.5">
+                                        {lista('collaborazione.research').map(({ titolo, autore }, i) => (
+                                            <div key={titolo} className="flex items-center gap-2 p-2 bg-petrolio/50 border border-white/5">
+                                                <Bookmark size={9} className={ACCENTI_RICERCHE[i] === 'oro' ? 'text-oro' : 'text-salvia'} />
+                                                <span className="font-body text-[11px] text-nebbia/65 flex-1 truncate">{titolo}</span>
+                                                <span className={`font-body text-[9px] px-1.5 py-0.5 border ${ACCENTI_RICERCHE[i] === 'oro' ? 'bg-oro/10 border-oro/25 text-oro/80' : 'bg-salvia/10 border-salvia/25 text-salvia/80'
+                                                    }`}>{autore}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                <div className="flex items-start gap-2 p-2.5 bg-salvia/5 border border-salvia/15 mt-2">
+                                    <Sparkles size={11} className="text-salvia shrink-0 mt-0.5" />
+                                    <p className="font-body text-[11px] text-nebbia/55 leading-snug">
+                                        <Trans t={t} i18nKey="collaborazione.lex_suggestion"
+                                            components={{ hl: <span className="text-salvia" /> }} />
+                                    </p>
+                                </div>
+                            </div>
+                        </VisualBlock>
+                    </FeatureRow>
+
+                </div>
+            </section>
+
+            {/* ══════════════════════════════════════════
+          9. BANCA DATI CONDIVISA (cenno breve)
+      ══════════════════════════════════════════ */}
+            <section className="py-24 px-6 bg-slate/20 border-t border-white/5">
                 <div className="max-w-5xl mx-auto">
 
                     <FeatureRow
