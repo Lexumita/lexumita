@@ -25,7 +25,7 @@ export const LINGUA = 'it'
 export const NS_GUSCIO = [
   'common', 'comp_footer', 'comp_chat_widget',
   'home', 'per_avvocati', 'per_commercialisti', 'contatti', 'privacy', 'termini',
-  'lex_ai', 'lex_demo', 'archivio_demo', 'archivio_ricerca_demo',
+  'lex_ai', 'lex_demo', 'archivio_demo', 'archivio_ricerca_demo', 'trova_professionista',
 ]
 
 const FILE = import.meta.glob('/public/locales/it/*.json', { eager: true, import: 'default' })

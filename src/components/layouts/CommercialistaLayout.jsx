@@ -5,14 +5,14 @@
 // lavora per mandati — il Banco Lavoro arriva con la Fase 1 del modulo).
 
 import { useState, useEffect } from 'react'
-import { NavLink, Link, useNavigate } from 'react-router-dom'
+import { NavLink, Link, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import logo from '@/assets/logo.png'
 import { supabase } from '@/lib/supabase'
 import {
   LayoutDashboard, Users, CreditCard, Headphones, User, Calendar, Archive,
   Building2, LogOut, Menu, ChevronRight, Library, Search, Sparkles,
-  Plus, HardDrive, AlertTriangle, Briefcase, Landmark
+  Plus, HardDrive, AlertTriangle, Briefcase, Landmark, BadgeCheck
 } from 'lucide-react'
 import CampanellaNotifiche from '@/components/shared/CampanellaNotifiche'
 import RisposteRecuperate from '@/components/shared/RisposteRecuperate'
@@ -33,6 +33,7 @@ const NAV = [
   { path: '/fatturazione', label: 'Fatturazione', icon: CreditCard },
   { path: '/assistenza', label: 'Assistenza', icon: Headphones },
   { path: '/studio', label: 'Studio', icon: Building2 },
+  { path: '/scheda-pubblica', label: 'Scheda pubblica', icon: BadgeCheck },
   { path: '/profilo', label: 'Profilo', icon: User },
 ]
 
@@ -51,6 +52,7 @@ export default function CommercialistaLayout({ children }) {
   const [open, setOpen] = useState(false)
   const { profile, signOut } = useAuth()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const crediti = useCreditiDisponibili(profile?.id)
   const [storage, setStorage] = useState({ occupato_gb: 0, gb_totali: 0 })
   const [clienti, setClienti] = useState({ conteggio: 0, limite_totale: 0 })
@@ -352,7 +354,8 @@ export default function CommercialistaLayout({ children }) {
           </div>
         </div>
 
-        <main className="flex-1 p-4 lg:p-6 overflow-auto">{children}</main>
+        {/* Sulla scheda pubblica l'anteprima segue lo scorrimento: con overflow-auto non potrebbe */}
+        <main className={`flex-1 p-4 lg:p-6 ${pathname === '/scheda-pubblica' ? 'overflow-x-clip' : 'overflow-auto'}`}>{children}</main>
       </div>
 
       {/* Popup «Mentre eri via, Lex ha finito» (risposte recuperate) */}

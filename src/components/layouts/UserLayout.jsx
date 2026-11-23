@@ -7,7 +7,7 @@ import logo from '@/assets/logo.png'
 import {
   LogOut, Menu, X, Sparkles, Plus,
   Library, Search, ShieldCheck, CreditCard, Headphones, User, ChevronRight,
-  Clock, CheckCircle, XCircle, Archive, Wrench
+  Clock, CheckCircle, XCircle, Archive, Wrench, BadgeCheck
 } from 'lucide-react'
 import CampanellaNotifiche from '@/components/shared/CampanellaNotifiche'
 import RisposteRecuperate from '@/components/shared/RisposteRecuperate'
@@ -29,6 +29,10 @@ export default function UserLayout({ children }) {
   const paginaVerifica = pathname.startsWith('/verifica')
   // Negli strumenti la colonna di destra segue lo scorrimento: con overflow-auto sul main non potrebbe
   const paginaStrumenti = pathname.startsWith('/area/strumenti')
+  // Anche sulla scheda pubblica l'anteprima segue lo scorrimento (23-11-2026)
+  const paginaScheda = pathname.startsWith('/area/scheda-pubblica')
+  // La scheda in «Trova il tuo professionista» anche senza piano: basta aver indicato la professione
+  const professionista = ['avvocato', 'commercialista'].includes(profile?.tipo_richiesta)
 
   // Stato verifica
   const status = profile?.verification_status
@@ -57,6 +61,7 @@ export default function UserLayout({ children }) {
     { path: '/area/strumenti', label: 'Strumenti', icon: Wrench },
     { path: '/area/assistenza', label: 'Domande?', icon: Headphones },
     { path: '/area/acquista', label: 'Acquista', icon: CreditCard },
+    ...(professionista ? [{ path: '/area/scheda-pubblica', label: 'Scheda pubblica', icon: BadgeCheck }] : []),
     ...(verifyItem ? [verifyItem] : []),
     { path: '/area/profilo', label: 'Profilo', icon: User },
   ]
@@ -232,7 +237,7 @@ export default function UserLayout({ children }) {
         )}
 
         {/* Contenuto pagina */}
-        <main className={`flex-1 p-4 lg:p-6 ${paginaStrumenti ? 'overflow-x-clip' : 'overflow-auto'}`}>{children}</main>
+        <main className={`flex-1 p-4 lg:p-6 ${paginaStrumenti || paginaScheda ? 'overflow-x-clip' : 'overflow-auto'}`}>{children}</main>
       </div>
 
       {/* Popup «Mentre eri via, Lex ha finito» (risposte recuperate) */}

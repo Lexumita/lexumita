@@ -19,4 +19,5 @@ export const ELENCO_NS = [
   "per_commercialisti",
   "privacy",
   "termini",
+  "trova_professionista",
 ]

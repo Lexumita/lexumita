@@ -17,7 +17,7 @@ export const LINGUE = [LINGUA]
 export const NS_VETRINA = [
   'home', 'per_avvocati', 'per_commercialisti', 'contatti', 'privacy', 'termini',
   'lex_ai', 'lex_demo', 'archivio_demo', 'archivio_ricerca_demo',
-  'common', 'comp_footer', 'comp_chat_widget',
+  'common', 'comp_footer', 'comp_chat_widget', 'trova_professionista',
 ]
 
 const ETICHETTE = {
@@ -26,6 +26,7 @@ const ETICHETTE = {
   lex_ai: 'Dimostrazione Lex', lex_demo: 'Dimostrazione Lex per i clienti',
   archivio_demo: 'Dimostrazione archivio', archivio_ricerca_demo: 'Dimostrazione ricerca in archivio',
   common: 'Menu in alto', comp_footer: 'Piè di pagina', comp_chat_widget: 'Riquadro «Parla con noi»',
+  trova_professionista: 'Trova il tuo professionista',
 }
 
 const AREE = [
@@ -139,6 +140,7 @@ const ROTTE = {
   contatti: '/contatti', privacy: '/privacy', termini: '/termini',
   common: '/', comp_footer: '/', comp_chat_widget: '/',
   lex_ai: '/', lex_demo: '/', archivio_demo: '/', archivio_ricerca_demo: '/per-avvocati',
+  trova_professionista: '/trova-professionista',
 }
 
 /** L'indirizzo dove guardare le modifiche non ancora salvate. null se non c'è. */

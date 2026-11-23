@@ -1,0 +1,79 @@
+{
+  "meta": {
+    "title": "Trova il tuo professionista: avvocati e commercialisti verificati | Lexum",
+    "description": "Cerca un avvocato o un commercialista nella tua città: identità e iscrizione all'albo verificate da Lexum, contatti diretti e indirizzo dello studio sulla mappa.",
+    "title_scheda": "{{nome}}, {{professione}} a {{comune}} | Lexum",
+    "description_scheda": "{{nome}}, {{professione}} a {{comune}}: aree di attività, indirizzo dello studio e contatti. Profilo verificato da Lexum."
+  },
+  "hero": {
+    "label": "Trova il tuo professionista",
+    "title": "Un avvocato o un commercialista, <hl>vicino a te.</hl>",
+    "subtitle": "Professionisti con identità e iscrizione all'albo verificate da Lexum. Li contatti direttamente, senza intermediari."
+  },
+  "ricerca": {
+    "avvocato": "Avvocati",
+    "commercialista": "Commercialisti",
+    "luogo": "Città o provincia",
+    "luogo_placeholder": "Es. Milano, Bari, MI",
+    "area": "Di cosa hai bisogno",
+    "area_tutte": "Tutte le aree",
+    "testo": "Nome o studio",
+    "testo_placeholder": "Es. Rossi",
+    "cancella": "Togli i filtri",
+    "elenco": "Elenco",
+    "mappa": "Mappa"
+  },
+  "risultati": {
+    "conteggio_one": "{{count}} professionista",
+    "conteggio_other": "{{count}} professionisti",
+    "vuoto_titolo": "Nessun professionista con questi filtri",
+    "vuoto_testo": "Prova un'altra città, oppure togli l'area di attività.",
+    "caricamento": "Carico i professionisti…",
+    "errore": "Non riesco a caricare l'elenco. Riprova tra poco.",
+    "ordine": "L'ordine cambia ogni giorno: nessuno paga per stare in cima."
+  },
+  "scheda": {
+    "verificato": "Verificato",
+    "verificato_esteso": "Identità e iscrizione all'albo verificate da Lexum",
+    "iscritto_dal": "Iscritto dal {{anno}}",
+    "online": "Riceve anche online",
+    "aree": "Aree di attività",
+    "lingue": "Parla anche",
+    "presentazione": "Presentazione",
+    "dove": "Dove riceve",
+    "contatti": "Contatti",
+    "chiama": "Chiama",
+    "scrivi": "Scrivi",
+    "indicazioni": "Indicazioni stradali",
+    "vedi_scheda": "Vedi la scheda",
+    "altre_aree_one": "+{{count}} area",
+    "altre_aree_other": "+{{count}} aree",
+    "torna": "Tutti i professionisti",
+    "non_trovata_titolo": "Scheda non disponibile",
+    "non_trovata_testo": "Questo professionista non è più nell'elenco, oppure il collegamento è sbagliato.",
+    "avviso": "Lexum verifica l'identità e l'iscrizione all'albo. Incarico e compenso si concordano direttamente con il professionista."
+  },
+  "contatto": {
+    "titolo": "Scrivi a {{nome}}",
+    "intro": "Il messaggio arriva per email al professionista, che ti risponde direttamente.",
+    "nome": "Nome e cognome",
+    "email": "La tua email",
+    "telefono": "Telefono (facoltativo)",
+    "messaggio": "Di cosa hai bisogno",
+    "messaggio_placeholder": "Descrivi in breve la tua situazione",
+    "privacy": "I tuoi dati arrivano solo a questo professionista, per rispondere alla richiesta. <link>Informativa privacy</link>",
+    "invia": "Invia il messaggio",
+    "inviando": "Invio…",
+    "inviato_titolo": "Messaggio inviato",
+    "inviato_testo": "{{nome}} lo riceve per email e ti risponde all'indirizzo che hai indicato.",
+    "anteprima": "Nell'anteprima il modulo non invia niente.",
+    "errore": "Il messaggio non è partito. Riprova tra poco.",
+    "campi": "Scrivi nome, email e messaggio.",
+    "chiudi": "Chiudi"
+  },
+  "invito": {
+    "titolo": "Sei un avvocato o un commercialista?",
+    "testo": "Compari anche tu: scheda verificata, studio sulla mappa e contatti diretti.",
+    "cta": "Crea la tua scheda"
+  }
+}

@@ -22,6 +22,9 @@ import StaticoPronto from './components/StaticoPronto'
 import Home from './pages/Home'
 import PerAvvocati from '@/pages/PerAvvocati'
 import PerCommercialisti from '@/pages/PerCommercialisti'
+import TrovaProfessionista from '@/pages/TrovaProfessionista'
+import TrovaProfessionistaScheda from '@/pages/TrovaProfessionistaScheda'
+import SchedaPubblica from '@/pages/professionista/SchedaPubblica'
 import Contatti from './pages/Contatti'
 import PrivacyPolicy from '@/pages/PrivacyPolicy'
 import TerminiServizio from '@/pages/TerminiServizio'
@@ -213,6 +216,9 @@ export default function App() {
               <Route path="/strumenti/calcolo-danno-biologico" element={<VetrinaLayout><CalcoloDanno /></VetrinaLayout>} />
               <Route path="/costituzione" element={<VetrinaLayout><Costituzione /></VetrinaLayout>} />
               <Route path="/costituzione/:slug" element={<VetrinaLayout><CostituzioneArticolo /></VetrinaLayout>} />
+              {/* Trova il tuo professionista (23-11-2026): l'elenco pubblico e la scheda di ognuno */}
+              <Route path="/trova-professionista" element={<VetrinaLayout><TrovaProfessionista /></VetrinaLayout>} />
+              <Route path="/trova-professionista/:slug" element={<VetrinaLayout><TrovaProfessionistaScheda /></VetrinaLayout>} />
               <Route path="/contatti" element={<VetrinaLayout><Contatti /></VetrinaLayout>} />
               <Route path="/privacy" element={<VetrinaLayout><PrivacyPolicy /></VetrinaLayout>} />
               <Route path="/termini" element={<VetrinaLayout><TerminiServizio /></VetrinaLayout>} />
@@ -307,6 +313,7 @@ export default function App() {
               <Route path="/archivio/:id" element={<Pro><ArchivioDettaglio /></Pro>} />
               <Route path="/fisco" element={<Pro><Fisco /></Pro>} />
               <Route path="/profilo" element={<Pro><AvvocatoProfilo /></Pro>} />
+              <Route path="/scheda-pubblica" element={<Pro><SchedaPubblica /></Pro>} />
               <Route path="/banca-dati/eur-lex/:id" element={<BancaDatiSharedAvv><SentenzaUeDettaglio /></BancaDatiSharedAvv>} />
 
               {/* Ricerche professionisti */}
@@ -364,6 +371,7 @@ export default function App() {
               <Route path="/area/assistenza/nuovo" element={<Usr><UserAssistenzaNuovo /></Usr>} />
               <Route path="/area/assistenza/:id" element={<Usr><UserAssistenzaDettaglio /></Usr>} />
               <Route path="/area/profilo" element={<Usr><UserProfilo /></Usr>} />
+              <Route path="/area/scheda-pubblica" element={<Usr><SchedaPubblica /></Usr>} />
 
               {/* Banca dati dettagli per user */}
               <Route path="/area/lexum/:id" element={<Usr><SentenzaDettaglio fonte="lexum" /></Usr>} />

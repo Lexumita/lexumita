@@ -16,6 +16,8 @@ const PROFESSIONISTI = [
 const navLinks = [
   { path: '/', key: 'home' },
   { key: 'professionisti', sotto: PROFESSIONISTI },
+  // Trova il tuo professionista (23-11-2026): per chi cerca un avvocato o un commercialista
+  { path: '/trova-professionista', key: 'trova_professionista' },
   // La Costituzione articolo per articolo (08-11-2026)
   { path: '/costituzione', key: 'costituzione' },
   // Gli strumenti gratuiti (03-11-2026): nella tendina si arriva subito allo strumento
