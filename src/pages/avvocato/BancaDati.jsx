@@ -1689,6 +1689,136 @@ function RicercaAI({ codice, onRisultato, crediti, setCrediti, messaggi, onAggio
 }
 
 // ═══════════════════════════════════════════════════════════════
+// DIZIONARIO (24-11-2026) — ricerca «Codici»
+// Chi scrive «affitto» cerca la locazione, ma la ricerca per parole non lo porta all'art. 1571 c.c.
+// dizionario_espandi(q) dà le voci la cui parola comune compare nella ricerca, con gli articoli
+// collegati; la pagina le mostra prima dei risultati di sempre, che non cambiano. Sulle 45 prove
+// con parole comuni l'articolo giusto c'era 11 volte; con le voci in cima 42, sempre fra i primi 10.
+// Come tutta la Banca Dati, solo per i registrati: tabella e funzione non sono aperte ad anon.
+// Mai bloccante: se il dizionario non risponde, resta la ricerca di sempre.
+// ═══════════════════════════════════════════════════════════════
+async function cercaNelDizionario(q) {
+    try {
+        const { data: voci, error } = await supabase.rpc('dizionario_espandi', { q })
+        if (error || !voci?.length) return []
+        const collegati = voci.flatMap(v => (Array.isArray(v.norme) ? v.norme : []))
+        const idsDi = fonte => [...new Set(collegati.filter(n => n.fonte === fonte && n.id).map(n => n.id))]
+        const idsNorme = idsDi('norme')
+        const idsArchivio = idsDi('norme_archivio')
+        const [definizioni, norme, archivio] = await Promise.all([
+            supabase.from('dizionario_voci').select('slug, definizione').in('slug', voci.map(v => v.slug)),
+            idsNorme.length
+                ? supabase.from('norme').select('id, codice, articolo, rubrica, testo').in('id', idsNorme)
+                : { data: [] },
+            idsArchivio.length
+                ? supabase.from('norme_archivio').select('id, tipo_atto, numero_atto, anno_atto, articolo, rubrica, testo').in('id', idsArchivio)
+                : { data: [] },
+        ])
+        const definizione = new Map((definizioni.data ?? []).map(d => [d.slug, d.definizione]))
+        const righe = {
+            norme: new Map((norme.data ?? []).map(r => [r.id, r])),
+            norme_archivio: new Map((archivio.data ?? []).map(r => [r.id, r])),
+        }
+        return voci.map(v => ({
+            voce: v.voce,
+            slug: v.slug,
+            definizione: definizione.get(v.slug) ?? '',
+            // un articolo che non c'è più (codice riscritto) si salta: senza testo non si può aprire
+            articoli: (Array.isArray(v.norme) ? v.norme : [])
+                .filter(n => righe[n.fonte]?.has(n.id))
+                .map(n => {
+                    const riga = righe[n.fonte].get(n.id)
+                    return { ...riga, fonte: n.fonte, etichetta: n.etichetta || riga.articolo }
+                }),
+        }))
+    } catch {
+        return []
+    }
+}
+
+function RiquadroDizionario({ voci, cerca }) {
+    const navigate = useNavigate()
+    const [aperto, setAperto] = useState(null)
+
+    function attoLabel(a) {
+        const num = a.numero_atto && a.anno_atto ? `${a.numero_atto}/${a.anno_atto}` : (a.numero_atto ?? a.anno_atto ?? '')
+        return `${a.tipo_atto ?? ''}${num ? ` ${num}` : ''}`.trim()
+    }
+
+    return (
+        <div className="bg-slate border border-oro/20">
+            <div className="px-4 py-3 border-b border-white/5 flex items-center gap-2">
+                <BookOpen size={12} className="text-oro shrink-0" />
+                <p className="font-body text-xs text-nebbia/50">Dal dizionario Lexum per "{cerca}"</p>
+            </div>
+            <div className="divide-y divide-white/5">
+                {voci.map(v => (
+                    <div key={v.slug} className="p-4 space-y-2">
+                        <p className="font-display text-lg text-nebbia first-letter:uppercase break-words">{v.voce}</p>
+                        {v.definizione && (
+                            <p className="font-body text-sm text-nebbia/70 leading-relaxed break-words">{v.definizione}</p>
+                        )}
+                        {v.articoli.length > 0 && (
+                            <div className="border-t border-white/5 divide-y divide-white/5">
+                                {v.articoli.map(a => {
+                                    const chiave = `${v.slug}|${a.fonte}|${a.id}`
+                                    const archivio = a.fonte === 'norme_archivio'
+                                    return (
+                                        <div key={chiave}>
+                                            <button
+                                                type="button"
+                                                onClick={() => setAperto(aperto === chiave ? null : chiave)}
+                                                className="w-full min-h-[44px] lg:min-h-0 py-2.5 text-left flex items-start justify-between gap-3"
+                                            >
+                                                <span className="min-w-0 font-body text-sm break-words">
+                                                    <span className="text-oro font-medium">{a.etichetta}</span>
+                                                    {a.rubrica && <span className="text-nebbia/60"> — {a.rubrica}</span>}
+                                                </span>
+                                                <ChevronRight size={13} className={`text-nebbia/30 shrink-0 mt-1 transition-transform ${aperto === chiave ? 'rotate-90' : ''}`} />
+                                            </button>
+                                            {aperto === chiave && (
+                                                <div className="pb-3 space-y-3">
+                                                    <p className="font-body text-sm text-nebbia/70 whitespace-pre-line leading-relaxed break-words">{a.testo}</p>
+                                                    <div className="flex flex-wrap items-center gap-2 [&>div>button]:min-h-[40px] lg:[&>div>button]:min-h-0">
+                                                        <AggiungiAPratica
+                                                            ricerca={{
+                                                                tipo: 'ricerca_manuale',
+                                                                domanda: `${a.articolo}${a.rubrica ? ` — ${a.rubrica}` : ''}${archivio ? ` (${attoLabel(a)})` : ''}`,
+                                                                testo: a.testo,
+                                                                codice: archivio ? null : a.codice
+                                                            }}
+                                                            variant="compact"
+                                                        />
+                                                        <AggiungiAEtichetta
+                                                            elemento={{ tipo: archivio ? 'norma_archivio' : 'norma', id: a.id }}
+                                                            variant="compact"
+                                                        />
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                const prefix = window.location.pathname.startsWith('/area') ? '/area' : '/banca-dati'
+                                                                navigate(`${prefix}/norma/${a.id}`)
+                                                            }}
+                                                            className="flex items-center gap-1.5 min-h-[40px] lg:min-h-0 px-2.5 py-1.5 text-nebbia/40 hover:text-oro transition-colors font-body text-xs ml-auto"
+                                                        >
+                                                            Apri pagina dedicata <ChevronRight size={11} />
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
+                                    )
+                                })}
+                            </div>
+                        )}
+                    </div>
+                ))}
+            </div>
+        </div>
+    )
+}
+
+// ═══════════════════════════════════════════════════════════════
 // TAB NORMATIVA (Italiana + UE)
 // ═══════════════════════════════════════════════════════════════
 function TabNormativa({ datasetFonte, crediti, setCrediti, refreshNoOp, messaggiConversazione, setMessaggiConversazione }) {
@@ -1710,6 +1840,7 @@ function TabNormativa({ datasetFonte, crediti, setCrediti, refreshNoOp, messaggi
     const [totaleGlobale, setTotaleGlobale] = useState(0)
     const [loadingGlobale, setLoadingGlobale] = useState(false)
     const [articoloApertoGlobale, setArticoloApertoGlobale] = useState(null)
+    const [vociDizionario, setVociDizionario] = useState([])
 
     const [norme, setNorme] = useState([])
     const [loadingNorme, setLoadingNorme] = useState(false)
@@ -1727,6 +1858,7 @@ function TabNormativa({ datasetFonte, crediti, setCrediti, refreshNoOp, messaggi
         setLabel('')
         setNorme([]); setTotaleNorme(0)
         setNormeGlobali([]); setTotaleGlobale(0)
+        setVociDizionario([])
         setInputTrad(''); setCercaTrad('')
         setInputTradGlobale(''); setCercaTradGlobale('')
         setPagina(0)
@@ -1756,6 +1888,7 @@ function TabNormativa({ datasetFonte, crediti, setCrediti, refreshNoOp, messaggi
         setCercaTradGlobale(inputTradGlobale)
         setLoadingGlobale(true)
         setArticoloApertoGlobale(null)
+        setVociDizionario([])
         try {
             const campiSelect = dataset === 'ue'
                 ? 'id, articolo, rubrica, testo, tipo_elemento, tipo_atto, numero_atto, anno_atto, titolo_breve, celex, categorie_lex'
@@ -1768,9 +1901,12 @@ function TabNormativa({ datasetFonte, crediti, setCrediti, refreshNoOp, messaggi
             q = q.or(filtroOr)
             q = dataset === 'ue' ? q.order('celex').order('articolo') : q.order('codice').order('articolo')
 
-            const { data, count } = await q.limit(50)
+            // il dizionario parte con la ricerca di sempre e arriva con lei, così la pagina non salta
+            const dizionario = dataset === 'it' ? cercaNelDizionario(inputTradGlobale) : Promise.resolve([])
+            const [{ data, count }, voci] = await Promise.all([q.limit(50), dizionario])
             setNormeGlobali(data ?? [])
             setTotaleGlobale(count ?? 0)
+            setVociDizionario(voci)
             logRicercaBancaDati({ query: inputTradGlobale, ambito: dataset, risultati: count ?? 0 })
         } finally { setLoadingGlobale(false) }
     }
@@ -1878,6 +2014,10 @@ function TabNormativa({ datasetFonte, crediti, setCrediti, refreshNoOp, messaggi
                         <div className="flex items-center justify-center py-8">
                             <span className="animate-spin w-5 h-5 border-2 border-oro border-t-transparent rounded-full" />
                         </div>
+                    )}
+
+                    {!loadingGlobale && vociDizionario.length > 0 && (
+                        <RiquadroDizionario voci={vociDizionario} cerca={cercaTradGlobale} />
                     )}
 
                     {!loadingGlobale && cercaTradGlobale && normeGlobali.length === 0 && (
