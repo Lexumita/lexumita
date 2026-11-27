@@ -71,6 +71,7 @@ function descrizione(p: any): string {
     case "seat_addon": return `+${posti} ${posti === 1 ? "accesso" : "accessi"} allo studio · ${durata}`;
     case "spazio_archiviazione": return `+${p.spazio_gb ?? 0} GB di archivio · ${durata}`;
     case "clienti_addon": return `+${p.limite_clienti ?? 0} clienti registrabili nello studio`;
+    case "scheda_professionista": return `La tua scheda in Trova il tuo professionista · ${durata}`;
     default: return p.nome;
   }
 }
@@ -187,8 +188,23 @@ Deno.serve(async (req) => {
 
     const { data: profilo } = await supabase
       .from("profiles")
-      .select("email, nome, cognome, telefono, role, piano_id, scadenza:abbonamento_scadenza, indirizzo, numero_civico, cap, comune, provincia, paese")
+      .select("email, nome, cognome, telefono, role, tipo_richiesta, piano_id, scadenza:abbonamento_scadenza, indirizzo, numero_civico, cap, comune, provincia, paese")
       .eq("id", user.id).single();
+
+    // Trova il tuo professionista (27-11-2026): la scheda è per avvocati e commercialisti, anche senza un piano
+    // Lexum (ruolo user con la professione dichiarata), e se ne paga una alla volta
+    if (prodotto.tipo === "scheda_professionista") {
+      const professioni = ["avvocato", "commercialista"];
+      if (!professioni.includes(profilo?.role) && !professioni.includes(profilo?.tipo_richiesta)) {
+        return risposta({ ok: false, error: "La scheda è per avvocati e commercialisti: indica la tua professione nel profilo." }, 400);
+      }
+      const { data: inCorsoScheda } = await supabase
+        .from("abbonamenti").select("id").eq("user_id", user.id).eq("genere", "scheda").neq("stato", "chiuso")
+        .gt("periodo_fine", new Date().toISOString()).limit(1).maybeSingle();
+      if (inCorsoScheda) {
+        return risposta({ ok: false, error: "Hai già l'abbonamento alla scheda: lo trovi nella pagina della scheda." }, 400);
+      }
+    }
 
     if (prodotto.tipo === "piano_privato" && profilo?.role !== "user") {
       return risposta({ ok: false, error: "Il Piano Personale è riservato agli utenti privati." }, 400);
@@ -223,7 +239,8 @@ Deno.serve(async (req) => {
       }
     }
     // I privati chiedono l'attivazione immediata (Termini, punto 4.6): senza la spunta non si paga.
-    if (profilo?.role === "user" && consenso_recesso !== true) {
+    // La scheda è un acquisto professionale (27-11-2026): il recesso dei consumatori non c'entra
+    if (profilo?.role === "user" && consenso_recesso !== true && prodotto.tipo !== "scheda_professionista") {
       return risposta({ ok: false, error: "Per procedere spunta la casella sull'attivazione immediata." }, 400);
     }
 

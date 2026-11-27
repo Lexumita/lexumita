@@ -189,7 +189,8 @@ async function abbonamentoDaOrdine(ordine: any, prodotto: any, riferimento: stri
   }
   const { data: nuovo, error } = await supabase.from("abbonamenti").insert({
     user_id: ordine.user_id, fornitore: "tagada", riferimento, ordine_id: ordine.id, prodotto_id: prodotto.id,
-    genere: prodotto.tipo === "piano_privato" ? "piano" : "archivio",
+    // 27-11-2026: la scheda di Trova il tuo professionista è un genere a sé (non tocca piano né archivio)
+    genere: prodotto.tipo === "piano_privato" ? "piano" : prodotto.tipo === "scheda_professionista" ? "scheda" : "archivio",
   }).select().single();
   if (error?.code === "23505") {
     const { data: altro } = await supabase.from("abbonamenti").select("*").eq("ordine_id", ordine.id).single();
@@ -341,11 +342,23 @@ async function chiudiSostituito(abbonamentoId: string) {
 // deno-lint-ignore no-explicit-any
 async function ricevutaAbbonamento(userId: string, prodotto: any, esito: any, pagamento: any, recesso: any, rinnovo: boolean, allegati: Allegato[] = []) {
   const { data: p } = await supabase.from("profiles")
-    .select("id, email, nome, cognome, cf, indirizzo, cap, comune, provincia, ragione_sociale, partita_iva, sede_legale")
+    .select("id, email, nome, cognome, cf, indirizzo, cap, comune, provincia, ragione_sociale, partita_iva, sede_legale, role")
     .eq("id", userId).single();
   if (!p?.email) return;
   const fine = new Date(esito?.periodo_fine ?? Date.now()).toLocaleDateString("it-IT");
   const abbonamento = { automatico: true, rinnovo, prossimo_rinnovo: fine, gestisci_url: `${APP_URL}/area/acquista` };
+  if (prodotto.tipo === "scheda_professionista") {
+    // Trova il tuo professionista (27-11-2026): la ricevuta dice anche dove arrivano le richieste di contatto
+    const scheda = `${APP_URL}${p.role === "user" ? "/area/scheda-pubblica" : "/scheda-pubblica"}`;
+    const richieste = `${APP_URL}${p.role === "user" ? "/area/scheda-pubblica#richieste" : "/assistenza?tab=scheda"}`;
+    await inviaEmail(p.email, "scheda-professionista-attivata", {
+      profilo: profiloRicevuta(p),
+      prodotto: { nome: prodotto.nome, durata: Number(prodotto.durata_mesi) === 12 ? "un anno" : "un mese" },
+      scadenza: fine, abbonamento: { ...abbonamento, gestisci_url: scheda }, pagamento,
+      scheda_url: scheda, richieste_url: richieste, app_url: APP_URL,
+    }, userId, allegati);
+    return;
+  }
   if (prodotto.tipo === "piano_privato") {
     await inviaEmail(p.email, "piano-personale-attivato", {
       profilo: profiloRicevuta(p),
@@ -399,7 +412,7 @@ async function eventoAbbonamento(tipo: string, evento: any, eventId: string): Pr
     });
     if (error) throw new Error(`Rinnovo non registrato: ${error.message}`);
     if (esito?.esito === "ok") {
-      const fattura = await fatturaPerPagamento(chiave, ab.user_id, `${prodotto?.nome} - rinnovo mensile`, importo, metodoPagamento(evento));
+      const fattura = await fatturaPerPagamento(chiave, ab.user_id, `${prodotto?.nome} - rinnovo ${Number(prodotto?.durata_mesi) === 12 ? "annuale" : "mensile"}`, importo, metodoPagamento(evento));
       await supabase.from("transazioni").insert({
         user_id: ab.user_id, prodotto_id: ab.prodotto_id, prodotto_nome: prodotto?.nome, tipo: prodotto?.tipo,
         importo, stato: "completato",

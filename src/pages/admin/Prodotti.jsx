@@ -18,6 +18,7 @@ const TIPO_CONFIG = {
   spazio_archiviazione: { label: 'Storage', variant: 'salvia' },
   gratuito: { label: 'Gratuito', variant: 'salvia' },
   piano_privato: { label: 'Piano privati', variant: 'oro' },
+  scheda_professionista: { label: 'Scheda pubblica', variant: 'salvia' },
 }
 
 function Dash() {
@@ -271,6 +272,7 @@ export function AdminProdottiForm() {
     { v: 'spazio_archiviazione', l: 'Storage', desc: 'Pacchetto GB extra per archivio documenti — pagamento una tantum con scadenza' },
     { v: 'gratuito', l: 'Gratuito', desc: 'Prova gratuita a tempo limitato — attivabile una sola volta per avvocato' },
     { v: 'piano_privato', l: 'Piano privati', desc: 'Piano per gli utenti privati: crediti del mese + GB di archivio, senza diventare professionisti' },
+    { v: 'scheda_professionista', l: 'Scheda pubblica', desc: 'La scheda in «Trova il tuo professionista»: elenco pubblico, mappa e richieste di contatto (rinnovo automatico)' },
   ]
 
   // Opzioni durata in base al tipo
