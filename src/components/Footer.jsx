@@ -33,13 +33,15 @@ export default function Footer() {
             <p className="font-body text-xs text-nebbia/30 tracking-[0.25em] uppercase mb-5">{t('nav.title')}</p>
             <ul className="space-y-3">
               {[
+                // Stesso ordine della barra in alto (27-11-2026): Studi Legali e Lex, strumenti, Costituzione e
+                // Articoli (la tendina «Approfondimenti»), Trova un professionista, Contatti
                 { to: '/', key: 'home' },
                 { to: '/per-avvocati', key: 'lawyers' },
-                { to: '/trova-professionista', key: 'trova_professionista' },
                 { to: '/#lexai', key: 'lex_ai' },
-                { to: '/novita', key: 'novita' },
-                { to: '/costituzione', key: 'costituzione' },
                 { to: '/strumenti', key: 'strumenti' },
+                { to: '/costituzione', key: 'costituzione' },
+                { to: '/novita', key: 'novita' },
+                { to: '/trova-professionista', key: 'trova_professionista' },
                 { to: '/contatti', key: 'contacts' },
               ].filter(l => NOVITA_ATTIVA || l.to !== '/novita').map(({ to, key }) => (
                 <li key={to}>
