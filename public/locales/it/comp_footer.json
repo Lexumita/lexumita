@@ -20,6 +20,10 @@
     "compliance": "Conformità GDPR e normativa italiana",
     "email": "info@lexum.it"
   },
+  "inviti": {
+    "lex": "Prova Lex",
+    "scheda": "Crea la tua scheda avvocato"
+  },
   "bottom": {
     "copyright": "© {{year}} Lexum. Tutti i diritti riservati.",
     "company": "Mosaico Experiences SA · CHE-365.261.725 · Via Cantonale 1, 6900 Lugano",

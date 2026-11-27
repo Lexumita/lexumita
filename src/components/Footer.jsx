@@ -1,13 +1,30 @@
 import { Link } from 'react-router-dom'
-import { Mail, Shield, Lock } from 'lucide-react'
+import { Mail, Shield, Lock, ArrowRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import logo from '@/assets/logo.png'
 import { NOVITA_ATTIVA } from '@/lib/novita'
 import { SOCIAL, IconaInstagram, IconaTikTok } from '@/components/Social'
 import BadgeApp from '@/components/BadgeApp'
+import { useAuth } from '@/context/AuthContext'
+
+// Gli inviti sotto «Sicurezza & Privacy» (27-11-2026): chi non ha l'accesso va all'iscrizione,
+// chi ce l'ha arriva dritto alla chat di Lex o alla sua scheda pubblica
+function invitoLex(role) {
+  if (!role) return '/registrati'
+  if (role === 'user') return '/area/chat'
+  if (role === 'avvocato' || role === 'commercialista') return '/chat'
+  return '/#lexai'
+}
+function invitoScheda(role) {
+  if (!role) return '/registrati'
+  if (role === 'user') return '/area/scheda-pubblica'
+  if (role === 'avvocato' || role === 'commercialista') return '/scheda-pubblica'
+  return '/trova-professionista'
+}
 
 export default function Footer() {
   const { t } = useTranslation('comp_footer')
+  const { profile } = useAuth()
 
   return (
     <footer className="border-t border-white/5 bg-petrolio">
@@ -70,6 +87,17 @@ export default function Footer() {
                 </li>
               ))}
             </ul>
+            <div className="mt-8 flex flex-col items-start gap-3">
+              {[
+                { to: invitoLex(profile?.role), key: 'lex' },
+                { to: invitoScheda(profile?.role), key: 'scheda' },
+              ].map(({ to, key }) => (
+                <Link key={key} to={to}
+                  className="inline-flex items-center gap-2 px-4 py-2 border border-oro/30 text-oro font-body text-xs hover:bg-oro/10 hover:border-oro/50 transition-colors">
+                  {t(`inviti.${key}`)} <ArrowRight size={12} />
+                </Link>
+              ))}
+            </div>
           </div>
 
           {/* Social */}

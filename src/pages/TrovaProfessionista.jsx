@@ -73,7 +73,8 @@ export default function TrovaProfessionista() {
 
     function seleziona(slug) {
         setSelezionato(slug)
-        document.getElementById(`scheda-${slug}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+        // al centro dello schermo: in fondo, a metà fuori, non si vedeva quale fosse
+        document.getElementById(`scheda-${slug}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' })
     }
 
     const linkInvito = profile?.role === 'user' ? '/area/scheda-pubblica'

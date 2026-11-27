@@ -16,7 +16,9 @@ export default function SchedaCard({ scheda: s, selezionata = false, onSeleziona
         <article
             onMouseEnter={() => onSeleziona?.(s.slug)}
             onFocus={() => onSeleziona?.(s.slug)}
-            className={`bg-slate border p-5 transition-colors ${selezionata ? 'border-oro/40' : 'border-white/5 hover:border-oro/20'}`}
+            className={`bg-slate border p-5 transition-all duration-200 ${selezionata
+                ? 'border-oro/80 ring-1 ring-oro/35 shadow-[0_0_22px_rgba(201,164,92,0.16)]'
+                : 'border-white/5 hover:border-oro/25'}`}
         >
             <div className="flex gap-4">
                 <FotoProfessionista scheda={s} fotoLocale={fotoLocale} className="w-16 h-16" />

@@ -92,5 +92,5 @@ export default function MappaStudio({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [pronta, chiave, selezionato, spostabile, zoomSingolo])
 
-    return <div ref={contenitore} role="region" aria-label={etichetta} className={`lexum-mappa w-full border border-white/8 ${className}`} />
+    return <div ref={contenitore} role="region" aria-label={etichetta} className={`lexum-mappa w-full border border-slate ${className}`} />
 }
