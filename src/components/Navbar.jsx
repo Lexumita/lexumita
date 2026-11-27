@@ -13,19 +13,25 @@ const PROFESSIONISTI = [
   { percorso: '/per-commercialisti', chiave: 'commercialisti' },
 ]
 
+// Costituzione e Articoli in una tendina sola (27-11-2026): la barra era piena e a 1100 px il pulsante usciva
+const APPROFONDIMENTI = [
+  { percorso: '/costituzione', chiave: 'costituzione' },
+  ...(NOVITA_ATTIVA ? [{ percorso: '/novita', chiave: 'novita' }] : []),
+]
+
+// 27-11-2026: niente più «Home», ci porta il logo
 const navLinks = [
-  { path: '/', key: 'home' },
   { key: 'professionisti', sotto: PROFESSIONISTI },
-  // Trova il tuo professionista (23-11-2026): per chi cerca un avvocato o un commercialista
-  { path: '/trova-professionista', key: 'trova_professionista' },
-  // La Costituzione articolo per articolo (08-11-2026)
-  { path: '/costituzione', key: 'costituzione' },
   // Gli strumenti gratuiti (03-11-2026): nella tendina si arriva subito allo strumento
   { path: '/strumenti', key: 'strumenti', sotto: [PARCELLA, FATTURA, DANNO] },
-  // Articoli prima di Contatti (09-11-2026)
-  { path: '/novita', key: 'novita' },
+  { key: 'approfondimenti', sotto: APPROFONDIMENTI },
+  // Trova il tuo professionista (23-11-2026), subito prima di Contatti (sua scelta, 27-11-2026)
+  { path: '/trova-professionista', key: 'trova_professionista' },
   { path: '/contatti', key: 'contatti' },
-].filter(l => NOVITA_ATTIVA || l.path !== '/novita')
+]
+
+// La voce della tendina è accesa anche dentro le sue pagine (un articolo, un articolo della Costituzione)
+const dentro = (percorso, pathname) => pathname === percorso || pathname.startsWith(`${percorso}/`)
 
 // Le voci della tendina: gli strumenti hanno nome e descrizione loro, i professionisti li prendono dai testi
 const nomeVoce = (x, t) => x.nome ?? t(`navbar.${x.chiave}`)
@@ -67,7 +73,7 @@ export default function Navbar() {
   return (
     <header className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${scrolled ? 'bg-petrolio/95 backdrop-blur-sm border-b border-white/5 py-3' : 'bg-transparent py-5'
       }`}>
-      <div className="max-w-6xl mx-auto px-6 flex items-center justify-between">
+      <div className="max-w-6xl mx-auto px-6 flex items-center justify-between gap-6">
 
         {/* Logo */}
         <NavLink to="/" className="shrink-0">
@@ -75,14 +81,15 @@ export default function Navbar() {
         </NavLink>
 
         {/* Desktop nav */}
-        <nav className="hidden lg:flex items-center gap-7">
+        {/* Fra 1024 e 1280 px le voci si stringono un poco (27-11-2026) */}
+        <nav className="hidden lg:flex items-center gap-4 xl:gap-7">
           {navLinks.map(({ path, key, sotto }) => (
             <div key={key} className="relative group">
               {path ? (
                 <NavLink to={path}
                   end={path === '/'}
                   className={({ isActive }) =>
-                    `flex items-center gap-1 whitespace-nowrap font-body text-xs tracking-widest uppercase transition-colors ${isActive ? 'text-oro' : 'text-nebbia/40 hover:text-nebbia'
+                    `flex items-center gap-1 whitespace-nowrap font-body text-xs tracking-wider xl:tracking-widest uppercase transition-colors ${isActive ? 'text-oro' : 'text-nebbia/40 hover:text-nebbia'
                     }`
                   }>
                   {t(`navbar.${key}`)}
@@ -90,7 +97,7 @@ export default function Navbar() {
                 </NavLink>
               ) : (
                 <button type="button" aria-haspopup="true"
-                  className={`flex items-center gap-1 whitespace-nowrap font-body text-xs tracking-widest uppercase transition-colors ${sotto.some(x => x.percorso === location.pathname) ? 'text-oro' : 'text-nebbia/40 hover:text-nebbia'
+                  className={`flex items-center gap-1 whitespace-nowrap font-body text-xs tracking-wider xl:tracking-widest uppercase transition-colors ${sotto.some(x => dentro(x.percorso, location.pathname)) ? 'text-oro' : 'text-nebbia/40 hover:text-nebbia'
                     }`}>
                   {t(`navbar.${key}`)} <ChevronDown size={12} />
                 </button>
@@ -112,20 +119,20 @@ export default function Navbar() {
         </nav>
 
         {/* CTA Desktop */}
-        <div className="hidden lg:flex items-center gap-3">
+        <div className="hidden lg:flex items-center gap-3 shrink-0">
           {profile ? (
             <Link
               to={homeUtente}
-              className="flex items-center gap-2 px-5 py-2.5 bg-oro text-petrolio font-body text-xs font-medium hover:bg-oro/90 transition-all"
+              className="flex items-center gap-2 whitespace-nowrap px-5 py-2.5 bg-oro text-petrolio font-body text-xs font-medium hover:bg-oro/90 transition-all"
             >
               {labelUtente} <ArrowRight size={13} />
             </Link>
           ) : (
             <>
-              <Link to="/login" className="font-body text-xs text-nebbia/40 hover:text-nebbia transition-colors">
+              <Link to="/login" className="whitespace-nowrap font-body text-xs text-nebbia/40 hover:text-nebbia transition-colors">
                 {t('navbar.accedi')}
               </Link>
-              <Link to="/registrati" className="px-5 py-2.5 bg-oro text-petrolio font-body text-xs font-medium hover:bg-oro/90 transition-all">
+              <Link to="/registrati" className="whitespace-nowrap px-5 py-2.5 bg-oro text-petrolio font-body text-xs font-medium hover:bg-oro/90 transition-all">
                 {t('navbar.inizia_ora_freccia')}
               </Link>
             </>
