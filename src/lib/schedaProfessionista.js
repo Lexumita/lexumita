@@ -306,7 +306,7 @@ export async function prodottiScheda() {
 
 export async function richiesteRicevute() {
     const { data, error } = await supabase.from('contatti_professionisti')
-        .select('id, nome, email, telefono, messaggio, creato_il, letto_il').order('creato_il', { ascending: false }).limit(100)
+        .select('id, nome, cognome, email, telefono, messaggio, creato_il, letto_il').order('creato_il', { ascending: false }).limit(100)
     if (error) throw error
     return data ?? []
 }
@@ -329,10 +329,27 @@ export async function schedaPubblica(slug) {
     return Array.isArray(data) ? (data[0] ?? null) : data
 }
 
-// Il modulo «Scrivi»: il messaggio arriva per email al professionista, con la risposta diretta al cliente.
-// «sito_web» è la trappola per i programmi automatici: un umano non la vede e non la riempie.
-export async function inviaContatto({ slug, nome, email, telefono, messaggio, sito_web }) {
-    return await callEdgeFunction('contatta-professionista', { slug, nome, email, telefono, messaggio, sito_web })
+// Il modulo «Scrivi» (27-11-2026): senza registrazione, ma con nome, cognome, telefono ed email obbligatori
+// e un codice di 6 cifre mandato all'email. La richiesta arriva al professionista solo dopo la conferma:
+// così niente contatti con email inventate. «sito_web» è la trappola per i programmi automatici: un umano
+// non la vede e non la riempie.
+//   fase 'richiesta' → { ok, richiesta_id }      (il server salva la richiesta e manda il codice)
+//   fase 'conferma'  → { ok } | { ok:false, error } (codice giusto: la richiesta parte)
+//   fase 'rimanda'   → { ok }                     (un codice nuovo, al massimo uno al minuto)
+export async function chiediCodiceContatto({ slug, nome, cognome, email, telefono, messaggio, sito_web }) {
+    return await callEdgeFunction('contatta-professionista', { fase: 'richiesta', slug, nome, cognome, email, telefono, messaggio, sito_web })
+}
+
+export async function confermaContatto(richiestaId, codice) {
+    return await callEdgeFunction('contatta-professionista', { fase: 'conferma', richiesta_id: richiestaId, codice })
+}
+
+export async function rimandaCodiceContatto(richiestaId) {
+    return await callEdgeFunction('contatta-professionista', { fase: 'rimanda', richiesta_id: richiestaId })
+}
+
+export function emailValida(email) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test((email ?? '').trim())
 }
 
 export function messaggioErrore(err) {

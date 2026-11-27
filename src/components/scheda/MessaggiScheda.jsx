@@ -42,7 +42,7 @@ export default function MessaggiScheda({ onLetti, linkScheda = '/scheda-pubblica
     }
 
     const q = cerca.trim().toLowerCase()
-    const righe = q ? messaggi.filter(m => `${m.nome} ${m.email} ${m.messaggio}`.toLowerCase().includes(q)) : messaggi
+    const righe = q ? messaggi.filter(m => `${m.nome} ${m.cognome ?? ''} ${m.email} ${m.telefono ?? ''} ${m.messaggio}`.toLowerCase().includes(q)) : messaggi
 
     if (messaggi.length === 0) {
         return (
@@ -70,7 +70,7 @@ export default function MessaggiScheda({ onLetti, linkScheda = '/scheda-pubblica
                     <li key={m.id} className="p-4 sm:p-5 space-y-2">
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                             {nuovi.has(m.id) && <span className="inline-block w-1.5 h-1.5 rounded-full bg-oro" title="Nuovo" />}
-                            <p className="font-body text-sm font-medium text-nebbia">{m.nome}</p>
+                            <p className="font-body text-sm font-medium text-nebbia">{[m.nome, m.cognome].filter(Boolean).join(' ')}</p>
                             <a href={`mailto:${m.email}`} className="font-body text-xs text-oro hover:text-oro/75 inline-flex items-center gap-1 break-all"><Mail size={11} /> {m.email}</a>
                             {m.telefono && <a href={`tel:${m.telefono.replace(/\s+/g, '')}`} className="font-body text-xs text-nebbia/55 hover:text-nebbia inline-flex items-center gap-1"><Phone size={11} /> {m.telefono}</a>}
                             <span className="font-body text-[11px] text-nebbia/30 ml-auto whitespace-nowrap">{quando(m.creato_il)}</span>
