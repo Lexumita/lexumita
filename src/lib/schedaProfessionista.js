@@ -306,9 +306,15 @@ export async function prodottiScheda() {
 
 export async function richiesteRicevute() {
     const { data, error } = await supabase.from('contatti_professionisti')
-        .select('id, nome, email, telefono, messaggio, creato_il').order('creato_il', { ascending: false }).limit(50)
+        .select('id, nome, email, telefono, messaggio, creato_il, letto_il').order('creato_il', { ascending: false }).limit(100)
     if (error) throw error
     return data ?? []
+}
+
+// Aperta la scheda «Messaggi dalla scheda», quelli nuovi risultano letti
+export async function segnaMessaggiLetti() {
+    const { error } = await supabase.from('contatti_professionisti').update({ letto_il: new Date().toISOString() }).is('letto_il', null)
+    if (error) throw error
 }
 
 export async function elencoPubblico() {

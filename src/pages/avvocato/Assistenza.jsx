@@ -6,6 +6,8 @@ import { PageHeader, BackButton, Badge, InputField, TextareaField } from '@/comp
 import { Plus, Send, Search, AlertCircle, X, User, Building2, Check } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { idSupporto, idsSupporto, segnalaTicketAggiornato } from '@/lib/supporto'
+import MessaggiScheda from '@/components/scheda/MessaggiScheda'
+import { richiesteRicevute } from '@/lib/schedaProfessionista'
 
 const ALIAS_ADMIN_NOME = 'Lexum'
 const ALIAS_ADMIN_INIZIALE = 'L'
@@ -248,8 +250,14 @@ function ModalNuovoTicketCliente({ onClose, onCreato }) {
 // ─────────────────────────────────────────────────────────────
 // LISTA TICKET
 // ─────────────────────────────────────────────────────────────
+// 27-11-2026: la pagina si chiama «Messaggi»: clienti, supporto di Lexum e i messaggi della scheda pubblica.
+// ?tab=scheda (o lexum) apre direttamente quella scheda.
+const SCHEDE_MESSAGGI = ['clienti', 'lexum', 'scheda']
+
 export function AvvocatoAssistenza() {
-    const [tab, setTab] = useState('clienti')
+    const [parametri] = useSearchParams()
+    const [tab, setTab] = useState(SCHEDE_MESSAGGI.includes(parametri.get('tab')) ? parametri.get('tab') : 'clienti')
+    const [nuoviScheda, setNuoviScheda] = useState(0)
     const [meId, setMeId] = useState(null)
     const [ids, setIds] = useState([])           // [meId, ...collaboratoriIds]
     const [ticketClienti, setTicketClienti] = useState([])
@@ -341,7 +349,13 @@ export function AvvocatoAssistenza() {
 
     useEffect(() => { carica() }, [carica])
 
+    // Quanti messaggi della scheda pubblica non sono ancora stati visti (se la tabella non c'è ancora, zero)
+    useEffect(() => {
+        richiesteRicevute().then(m => setNuoviScheda(m.filter(x => !x.letto_il).length)).catch(() => setNuoviScheda(0))
+    }, [])
+
     const isLexum = tab === 'lexum'
+    const isScheda = tab === 'scheda'
     const source = isLexum ? ticketLexum : ticketClienti
 
     const rows = source.filter(t => {
@@ -362,8 +376,10 @@ export function AvvocatoAssistenza() {
 
     return (
         <div className="space-y-5">
-            <PageHeader label="Supporto" title="Assistenza"
-                action={isLexum
+            <PageHeader label="Clienti, supporto e scheda pubblica" title="Messaggi"
+                action={isScheda
+                    ? <Link to="/scheda-pubblica" className="btn-secondary text-sm flex items-center gap-2">Vai alla scheda pubblica</Link>
+                    : isLexum
                     ? <Link to="/assistenza/nuovo" className="btn-primary text-sm flex items-center gap-2">
                         <Plus size={15} /> Nuovo ticket a Lexum
                     </Link>
@@ -376,13 +392,14 @@ export function AvvocatoAssistenza() {
                 }
             />
 
-            <div className="flex gap-0 border-b border-white/8">
+            <div className="flex gap-0 border-b border-white/8 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {[
                     { id: 'clienti', label: 'Clienti', badge: nApertiClienti },
-                    { id: 'lexum', label: 'Supporto Lexum', badge: nApertiLexum },
+                    { id: 'lexum', label: 'Supporto', badge: nApertiLexum },
+                    { id: 'scheda', label: 'Messaggi dalla scheda', badge: nuoviScheda },
                 ].map(t => (
                     <button key={t.id} onClick={() => { setTab(t.id); setSearch(''); setStatoF('') }}
-                        className={`flex items-center gap-2 px-5 py-3 font-body text-sm border-b-2 transition-colors ${tab === t.id ? 'border-oro text-oro' : 'border-transparent text-nebbia/40 hover:text-nebbia'}`}>
+                        className={`flex items-center gap-2 px-3 sm:px-5 py-3 whitespace-nowrap shrink-0 font-body text-sm border-b-2 transition-colors ${tab === t.id ? 'border-oro text-oro' : 'border-transparent text-nebbia/40 hover:text-nebbia'}`}>
                         {t.label}
                         {t.badge > 0 && (
                             <span className="w-4 h-4 rounded-full bg-oro/20 text-oro text-[10px] flex items-center justify-center font-medium">
@@ -393,6 +410,7 @@ export function AvvocatoAssistenza() {
                 ))}
             </div>
 
+            {isScheda ? <MessaggiScheda onLetti={() => setNuoviScheda(0)} /> : <>
             <div className="flex flex-wrap gap-3">
                 <div className="relative flex-1 min-w-44">
                     <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-nebbia/30" />
@@ -476,6 +494,7 @@ export function AvvocatoAssistenza() {
                     )}
                 </div>
             )}
+            </>}
 
             {mostraModalCliente && (
                 <ModalNuovoTicketCliente

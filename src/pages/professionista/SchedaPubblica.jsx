@@ -9,7 +9,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
     Check, AlertCircle, CheckCircle, Camera, Search, Eye, Pencil, Inbox, BadgeCheck, FileText, CreditCard,
-    Globe2, X, Loader2, Mail, Phone, Trash2,
+    Globe2, X, Loader2, Mail, Trash2,
 } from 'lucide-react'
 import { PageHeader } from '@/components/shared'
 import { useAuth } from '@/context/AuthContext'
@@ -18,6 +18,7 @@ import SchedaCompleta from '@/components/scheda/SchedaCompleta'
 import MappaStudio from '@/components/scheda/MappaStudio'
 import ModuloContatto from '@/components/scheda/ModuloContatto'
 import FotoProfessionista from '@/components/scheda/FotoProfessionista'
+import MessaggiScheda from '@/components/scheda/MessaggiScheda'
 import { gestisciAbbonamento, StatoRinnovo } from '@/components/ContoPrivato'
 import { apriCassa } from '@/lib/pagamentoOnline'
 import { formatPrezzo } from '@/lib/prezzi'
@@ -295,6 +296,7 @@ export default function SchedaPubblica() {
     }
 
     const anteprima = { ...scheda, professione, slug: 'anteprima' }
+    const nuoviMessaggi = richieste.filter(r => !r.letto_il).length
 
     // Lo stesso segnaposto per la mappa del modulo (telefono) e per quella dell'anteprima (computer)
     const puntiStudio = scheda.lat != null ? [{ id: 'studio', lat: scheda.lat, lng: scheda.lng, titolo: scheda.studio || nomeCompleto(scheda) }] : []
@@ -565,30 +567,24 @@ export default function SchedaPubblica() {
                 </aside>
             </div>
 
-            {/* ── Messaggi ricevuti ─────────────────────────────── */}
-            <section className="bg-slate border border-white/5 p-5 sm:p-6 space-y-4">
-                <div className="flex items-center justify-between gap-3">
+            {/* ── Messaggi ricevuti (27-11-2026) ─────────────────────────────
+                Chi ha un piano li trova in «Messaggi», scheda «Messaggi dalla scheda»; chi non ce l'ha
+                (ruolo user) non ha quella pagina, e li vede qui sotto */}
+            {daPrivato ? (
+                <section className="space-y-3">
                     <p className="section-label !m-0 flex items-center gap-2"><Inbox size={14} className="text-oro/60" /> Messaggi dalla scheda</p>
-                    <span className="font-body text-xs text-nebbia/35">{richieste.length}</span>
-                </div>
-                {richieste.length === 0 ? (
-                    <p className="font-body text-xs text-nebbia/40">Ancora nessun messaggio. Quando un cliente ti scrive dalla scheda, lo ricevi per email e lo ritrovi anche qui.</p>
-                ) : (
-                    <ul className="divide-y divide-white/5">
-                        {richieste.map(r => (
-                            <li key={r.id} className="py-3 space-y-1">
-                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                                    <p className="font-body text-sm text-nebbia">{r.nome}</p>
-                                    <a href={`mailto:${r.email}`} className="font-body text-xs text-oro hover:text-oro/75 inline-flex items-center gap-1"><Mail size={11} /> {r.email}</a>
-                                    {r.telefono && <a href={`tel:${r.telefono}`} className="font-body text-xs text-nebbia/55 inline-flex items-center gap-1"><Phone size={11} /> {r.telefono}</a>}
-                                    <span className="font-body text-[11px] text-nebbia/30 ml-auto">{new Date(r.creato_il).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
-                                </div>
-                                <p className="font-body text-xs text-nebbia/60 leading-relaxed whitespace-pre-line">{r.messaggio}</p>
-                            </li>
-                        ))}
-                    </ul>
-                )}
-            </section>
+                    <MessaggiScheda linkScheda={null} />
+                </section>
+            ) : (
+                <Link to="/assistenza?tab=scheda" className="flex items-center justify-between gap-3 bg-slate border border-white/5 hover:border-oro/25 p-4 sm:p-5 transition-colors">
+                    <span className="flex items-center gap-2.5 font-body text-sm text-nebbia/75">
+                        <Inbox size={15} className="text-oro/70" />
+                        I messaggi che ricevi dalla scheda sono in «Messaggi»
+                        {nuoviMessaggi > 0 && <span className="px-1.5 py-0.5 bg-oro/20 text-oro text-[10px] font-medium">{nuoviMessaggi} {nuoviMessaggi === 1 ? 'nuovo' : 'nuovi'}</span>}
+                    </span>
+                    <span className="font-body text-xs text-oro shrink-0">Apri →</span>
+                </Link>
+            )}
 
             {/* La scheda completa, a tutto schermo come la vede il cliente */}
             {completaAperta && (

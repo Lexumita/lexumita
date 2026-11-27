@@ -5,7 +5,7 @@ import logo from '@/assets/logo.png'
 import { supabase } from '@/lib/supabase'
 import {
   LayoutDashboard, Users, FolderOpen, BookOpen,
-  CreditCard, Headphones, User, Calendar, Archive,
+  CreditCard, MessagesSquare, User, Calendar, Archive,
   Building2, LogOut, Menu, ChevronRight, Library, Search, Sparkles,
   Plus, HardDrive, AlertTriangle, Landmark, BadgeCheck
 } from 'lucide-react'
@@ -26,7 +26,8 @@ const NAV = [
   { path: '/ricerche', label: 'Ricerche', icon: Search },
   { path: '/archivio', label: 'Archivio', icon: Archive },
   { path: '/fatturazione', label: 'Fatturazione', icon: CreditCard },
-  { path: '/assistenza', label: 'Assistenza', icon: Headphones },
+  // 27-11-2026: «Assistenza» diventa «Messaggi» (clienti, supporto Lexum, messaggi dalla scheda pubblica)
+  { path: '/assistenza', label: 'Messaggi', icon: MessagesSquare },
   { path: '/studio', label: 'Studio', icon: Building2 },
   { path: '/scheda-pubblica', label: 'Scheda pubblica', icon: BadgeCheck },
   { path: '/profilo', label: 'Profilo', icon: User },
