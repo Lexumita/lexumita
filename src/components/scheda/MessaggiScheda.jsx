@@ -48,8 +48,8 @@ export default function MessaggiScheda({ onLetti, linkScheda = '/scheda-pubblica
         return (
             <div className="bg-slate border border-white/5 py-12 px-6 text-center space-y-2">
                 <Inbox size={26} className="mx-auto text-nebbia/20" />
-                <p className="font-body text-sm text-nebbia/50">Ancora nessun messaggio dalla scheda pubblica.</p>
-                <p className="font-body text-xs text-nebbia/35">Quando un cliente ti scrive dalla scheda lo ricevi per email e lo ritrovi qui.
+                <p className="font-body text-sm text-nebbia/50">Ancora nessuna richiesta di contatto.</p>
+                <p className="font-body text-xs text-nebbia/35">Quando un cliente ti scrive dalla tua scheda in «Trova il tuo professionista», la richiesta ti arriva per email e la ritrovi qui.
                     {linkScheda && <>{' '}<Link to={linkScheda} className="text-oro hover:text-oro/75">Vai alla scheda pubblica →</Link></>}
                 </p>
             </div>
@@ -58,6 +58,7 @@ export default function MessaggiScheda({ onLetti, linkScheda = '/scheda-pubblica
 
     return (
         <div className="space-y-3">
+            <p className="font-body text-xs text-nebbia/45">Le persone che ti hanno scritto dalla tua scheda in «Trova il tuo professionista». Ogni richiesta ti arriva anche per email: rispondi direttamente al cliente.</p>
             <div className="relative">
                 <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-nebbia/30" />
                 <input placeholder="Cerca nome, email o testo..." value={cerca} onChange={e => setCerca(e.target.value)}

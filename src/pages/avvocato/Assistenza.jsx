@@ -7,7 +7,7 @@ import { Plus, Send, Search, AlertCircle, X, User, Building2, Check } from 'luci
 import { supabase } from '@/lib/supabase'
 import { idSupporto, idsSupporto, segnalaTicketAggiornato } from '@/lib/supporto'
 import MessaggiScheda from '@/components/scheda/MessaggiScheda'
-import { richiesteRicevute } from '@/lib/schedaProfessionista'
+import { richiesteRicevute, statoScheda } from '@/lib/schedaProfessionista'
 
 const ALIAS_ADMIN_NOME = 'Lexum'
 const ALIAS_ADMIN_INIZIALE = 'L'
@@ -258,6 +258,8 @@ export function AvvocatoAssistenza() {
     const [parametri] = useSearchParams()
     const [tab, setTab] = useState(SCHEDE_MESSAGGI.includes(parametri.get('tab')) ? parametri.get('tab') : 'clienti')
     const [nuoviScheda, setNuoviScheda] = useState(0)
+    // «Richieste di contatto» c'è solo con il pacchetto della scheda (o se ne sono già arrivate)
+    const [conPacchetto, setConPacchetto] = useState(false)
     const [meId, setMeId] = useState(null)
     const [ids, setIds] = useState([])           // [meId, ...collaboratoriIds]
     const [ticketClienti, setTicketClienti] = useState([])
@@ -351,7 +353,12 @@ export function AvvocatoAssistenza() {
 
     // Quanti messaggi della scheda pubblica non sono ancora stati visti (se la tabella non c'è ancora, zero)
     useEffect(() => {
-        richiesteRicevute().then(m => setNuoviScheda(m.filter(x => !x.letto_il).length)).catch(() => setNuoviScheda(0))
+        Promise.all([richiesteRicevute().catch(() => []), statoScheda().catch(() => null)]).then(([m, st]) => {
+            setNuoviScheda(m.filter(x => !x.letto_il).length)
+            const si = !!st?.abbonamento || m.length > 0
+            setConPacchetto(si)
+            if (!si) setTab(t => (t === 'scheda' ? 'clienti' : t))
+        })
     }, [])
 
     const isLexum = tab === 'lexum'
@@ -376,7 +383,7 @@ export function AvvocatoAssistenza() {
 
     return (
         <div className="space-y-5">
-            <PageHeader label="Clienti, supporto e scheda pubblica" title="Messaggi"
+            <PageHeader label="Clienti, supporto e richieste di contatto" title="Messaggi"
                 action={isScheda
                     ? <Link to="/scheda-pubblica" className="btn-secondary text-sm flex items-center gap-2">Vai alla scheda pubblica</Link>
                     : isLexum
@@ -396,7 +403,7 @@ export function AvvocatoAssistenza() {
                 {[
                     { id: 'clienti', label: 'Clienti', badge: nApertiClienti },
                     { id: 'lexum', label: 'Supporto', badge: nApertiLexum },
-                    { id: 'scheda', label: 'Messaggi dalla scheda', badge: nuoviScheda },
+                    ...(conPacchetto ? [{ id: 'scheda', label: 'Richieste di contatto', badge: nuoviScheda }] : []),
                 ].map(t => (
                     <button key={t.id} onClick={() => { setTab(t.id); setSearch(''); setStatoF('') }}
                         className={`flex items-center gap-2 px-3 sm:px-5 py-3 whitespace-nowrap shrink-0 font-body text-sm border-b-2 transition-colors ${tab === t.id ? 'border-oro text-oro' : 'border-transparent text-nebbia/40 hover:text-nebbia'}`}>

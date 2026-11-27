@@ -297,6 +297,8 @@ export default function SchedaPubblica() {
 
     const anteprima = { ...scheda, professione, slug: 'anteprima' }
     const nuoviMessaggi = richieste.filter(r => !r.letto_il).length
+    // Le richieste di contatto si vedono con il pacchetto; chi l'ha lasciato scadere tiene quelle già arrivate
+    const haPacchetto = !!abbonamento || richieste.length > 0
 
     // Lo stesso segnaposto per la mappa del modulo (telefono) e per quella dell'anteprima (computer)
     const puntiStudio = scheda.lat != null ? [{ id: 'studio', lat: scheda.lat, lng: scheda.lng, titolo: scheda.studio || nomeCompleto(scheda) }] : []
@@ -363,6 +365,9 @@ export default function SchedaPubblica() {
                         <>
                             <p className="text-nebbia/70">{abbonamento.codice === 'scheda_anno' ? 'Annuale' : 'Mensile'} · {formatPrezzo(abbonamento.prezzo)}</p>
                             <StatoRinnovo abbonamento={abbonamento} />
+                            <p>Le richieste di contatto dei clienti ti arrivano per email e le trovi {daPrivato
+                                ? <a href="#richieste" className="text-oro hover:text-oro/75">qui sotto</a>
+                                : <Link to="/assistenza?tab=scheda" className="text-oro hover:text-oro/75">in «Messaggi»</Link>}.</p>
                             {abbonamento.fornitore === 'tagada' && (
                                 abbonamento.stato === 'disdetto'
                                     ? <button type="button" onClick={() => gestisci('riattiva')} disabled={gestendo} className="text-oro hover:text-oro/75 disabled:opacity-40">Riattiva il rinnovo</button>
@@ -371,7 +376,14 @@ export default function SchedaPubblica() {
                         </>
                     ) : (
                         <>
-                            <p>Per comparire nell'elenco. Rinnovo automatico, disdici quando vuoi.</p>
+                            {/* 27-11-2026: cosa si compra, detto prima di comprarlo */}
+                            <ul className="space-y-1">
+                                {[
+                                    'La tua scheda in «Trova il tuo professionista», con mappa e contatti',
+                                    `Le richieste di contatto dei clienti, per email e ${daPrivato ? 'in questa pagina' : 'in «Messaggi»'}`,
+                                    'Rinnovo automatico, disdici quando vuoi',
+                                ].map(x => <li key={x} className="flex items-start gap-1.5"><Check size={11} className="text-oro/70 shrink-0 mt-0.5" /> {x}</li>)}
+                            </ul>
                             <div className="grid grid-cols-2 gap-2">
                                 {[mensile, annuale].filter(Boolean).map(p => (
                                     <button key={p.id} type="button" onClick={() => attiva(p)} disabled={!!acquistando}
@@ -570,16 +582,16 @@ export default function SchedaPubblica() {
             {/* ── Messaggi ricevuti (27-11-2026) ─────────────────────────────
                 Chi ha un piano li trova in «Messaggi», scheda «Messaggi dalla scheda»; chi non ce l'ha
                 (ruolo user) non ha quella pagina, e li vede qui sotto */}
-            {daPrivato ? (
-                <section className="space-y-3">
-                    <p className="section-label !m-0 flex items-center gap-2"><Inbox size={14} className="text-oro/60" /> Messaggi dalla scheda</p>
+            {!haPacchetto ? null : daPrivato ? (
+                <section id="richieste" className="space-y-3 scroll-mt-24">
+                    <p className="section-label !m-0 flex items-center gap-2"><Inbox size={14} className="text-oro/60" /> Richieste di contatto</p>
                     <MessaggiScheda linkScheda={null} />
                 </section>
             ) : (
                 <Link to="/assistenza?tab=scheda" className="flex items-center justify-between gap-3 bg-slate border border-white/5 hover:border-oro/25 p-4 sm:p-5 transition-colors">
                     <span className="flex items-center gap-2.5 font-body text-sm text-nebbia/75">
                         <Inbox size={15} className="text-oro/70" />
-                        I messaggi che ricevi dalla scheda sono in «Messaggi»
+                        Le richieste di contatto dei clienti sono in «Messaggi»
                         {nuoviMessaggi > 0 && <span className="px-1.5 py-0.5 bg-oro/20 text-oro text-[10px] font-medium">{nuoviMessaggi} {nuoviMessaggi === 1 ? 'nuovo' : 'nuovi'}</span>}
                     </span>
                     <span className="font-body text-xs text-oro shrink-0">Apri →</span>
