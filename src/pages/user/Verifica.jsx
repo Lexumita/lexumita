@@ -10,7 +10,7 @@ import { attivaProvaGratuita, linkConsulenza, puoAttivareProva } from '@/lib/pro
 // Stesse chiavi documento (identita/albo/laurea) per entrambe: cambiano solo
 // etichette e testi. Così l'admin (UtentiDettaglio) mostra i doc senza modifiche.
 // 05-11-2026: all'avvocato documento e iscrizione servono per la prova gratuita, gli stessi che controlla il server.
-const PROFILI = {
+export const PROFILI = {
     avvocato: {
         titolo: 'Completa il tuo profilo — Avvocato',
         intro: "Puoi provare lo studio gratis per 3 giorni oppure scegliere subito un abbonamento. Per la prova servono i documenti professionali e i dati di fatturazione; per l'abbonamento bastano i dati di fatturazione, e si attiva subito.",
@@ -209,7 +209,7 @@ function Passo({ numero, fatto, children, azione }) {
 }
 
 // Il documento si carica appena scelto: così resta anche se si va nel Profilo a compilare i dati di fatturazione.
-function RigaDocumento({ numero, doc, file, inCarico, onFile }) {
+export function RigaDocumento({ numero, doc, file, inCarico, onFile }) {
     return (
         <Passo
             numero={numero}

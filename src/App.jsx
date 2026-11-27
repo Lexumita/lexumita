@@ -25,6 +25,7 @@ import PerCommercialisti from '@/pages/PerCommercialisti'
 import TrovaProfessionista from '@/pages/TrovaProfessionista'
 import TrovaProfessionistaScheda from '@/pages/TrovaProfessionistaScheda'
 import SchedaPubblica from '@/pages/professionista/SchedaPubblica'
+import VerificaDocumenti from '@/pages/professionista/VerificaDocumenti'
 import Contatti from './pages/Contatti'
 import PrivacyPolicy from '@/pages/PrivacyPolicy'
 import TerminiServizio from '@/pages/TerminiServizio'
@@ -314,6 +315,8 @@ export default function App() {
               <Route path="/fisco" element={<Pro><Fisco /></Pro>} />
               <Route path="/profilo" element={<Pro><AvvocatoProfilo /></Pro>} />
               <Route path="/scheda-pubblica" element={<Pro><SchedaPubblica /></Pro>} />
+              {/* La verifica dei documenti anche per chi ha già un piano (27-11-2026): /verifica è solo del ruolo user */}
+              <Route path="/verifica-documenti" element={<Pro><VerificaDocumenti /></Pro>} />
               <Route path="/banca-dati/eur-lex/:id" element={<BancaDatiSharedAvv><SentenzaUeDettaglio /></BancaDatiSharedAvv>} />
 
               {/* Ricerche professionisti */}

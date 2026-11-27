@@ -336,7 +336,7 @@ export default function SchedaPubblica() {
                                     <p>{stato?.verifica === 'rejected' ? 'I documenti non sono stati approvati: ricaricali.' : 'Carica il documento d\'identità e l\'iscrizione all\'albo.'}</p>
                                     {daPrivato
                                         ? <Link to="/verifica" className="inline-flex items-center gap-1 text-oro hover:text-oro/75"><FileText size={12} /> Carica i documenti</Link>
-                                        : <Link to="/assistenza" className="inline-flex items-center gap-1 text-oro hover:text-oro/75"><FileText size={12} /> Chiedi la verifica all'assistenza</Link>}
+                                        : <Link to="/verifica-documenti" className="inline-flex items-center gap-1 text-oro hover:text-oro/75"><FileText size={12} /> Carica i documenti</Link>}
                                 </>
                             )}
                 </Passo>

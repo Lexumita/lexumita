@@ -393,6 +393,12 @@ export default function AvvocatoProfilo() {
                     </div>
                 ))}
                 {isMembro && <p className="font-body text-xs text-nebbia/25 italic mt-1">Sei un membro dello studio. Per modificare il piano contatta il titolare.</p>}
+                {/* 27-11-2026: i documenti si caricano anche da qui (servono per «Trova il tuo professionista») */}
+                {!verificato && profile?.verification_status !== 'pending' && (
+                    <Link to="/verifica-documenti" className="font-body text-xs text-oro hover:text-oro/70 flex items-center gap-1 mt-1">
+                        {profile?.verification_status === 'rejected' ? 'Carica di nuovo i documenti →' : 'Carica i documenti per la verifica →'}
+                    </Link>
+                )}
                 <Link to="/studio" className="font-body text-xs text-oro hover:text-oro/70 flex items-center gap-1 mt-1">Gestisci studio →</Link>
             </div>
 
