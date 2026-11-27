@@ -296,6 +296,13 @@ export default function SchedaPubblica() {
 
     const anteprima = { ...scheda, professione, slug: 'anteprima' }
 
+    // Lo stesso segnaposto per la mappa del modulo (telefono) e per quella dell'anteprima (computer)
+    const puntiStudio = scheda.lat != null ? [{ id: 'studio', lat: scheda.lat, lng: scheda.lng, titolo: scheda.studio || nomeCompleto(scheda) }] : []
+    const spostaStudio = ({ lat, lng }) => { setScheda(s => ({ ...s, lat, lng })); setIndirizzoCambiato(false); setEsito(null) }
+    const suggerimentoMappa = scheda.lat != null
+        ? 'Se il segnaposto non è sulla porta dello studio, trascinalo o clicca sulla mappa nel punto giusto.'
+        : 'Premi «Trova sulla mappa», oppure clicca sulla mappa nel punto dello studio.'
+
     // Perché l'interruttore è spento
     const perche = !verificato ? 'Per accenderlo servono i documenti verificati.'
         : mancanti.length ? 'Per accenderlo completa la scheda.'
@@ -500,12 +507,17 @@ export default function SchedaPubblica() {
                             {indirizzoCambiato && <p className="font-body text-[11px] text-amber-400/80">Hai cambiato l'indirizzo: premi «Trova sulla mappa» per spostare il segnaposto.</p>}
                         </div>
                         {avvisoMappa && <p className="font-body text-xs text-amber-400/80">{avvisoMappa}</p>}
-                        <MappaStudio
-                            punti={scheda.lat != null ? [{ id: 'studio', lat: scheda.lat, lng: scheda.lng, titolo: scheda.studio || nomeCompleto(scheda) }] : []}
-                            spostabile onSposta={({ lat, lng }) => { setScheda(s => ({ ...s, lat, lng })); setIndirizzoCambiato(false) }}
-                            className="h-64" etichetta="Posizione dello studio"
-                        />
-                        <p className="font-body text-[11px] text-nebbia/30">Se il segnaposto non è sulla porta dello studio, trascinalo o clicca sulla mappa nel punto giusto.</p>
+                        {/* 27-11-2026: sul computer la mappa sta nell'anteprima, sempre in vista; sul telefono
+                            anteprima e modulo sono due schede, quindi qui resta */}
+                        <div className="lg:hidden space-y-3">
+                            <MappaStudio punti={puntiStudio} spostabile onSposta={spostaStudio} className="h-64" etichetta="Posizione dello studio" />
+                            <p className="font-body text-[11px] text-nebbia/30">{suggerimentoMappa}</p>
+                        </div>
+                        <p className="hidden lg:block font-body text-[11px] text-nebbia/30">
+                            {scheda.lat != null
+                                ? 'Il segnaposto è sulla mappa dell\'anteprima, qui a destra: se non è sulla porta dello studio, trascinalo o clicca nel punto giusto.'
+                                : 'La mappa è nell\'anteprima, qui a destra: premi «Trova sulla mappa», oppure clicca sulla mappa nel punto dello studio.'}
+                        </p>
                     </Riquadro>
 
                     <Riquadro titolo="Come contattarti" sottotitolo="Compare solo quello che scrivi. Il pulsante «Scrivi» c'è sempre.">
@@ -538,6 +550,10 @@ export default function SchedaPubblica() {
                         <span className="font-body text-[11px] text-nebbia/35">Così ti vede chi cerca</span>
                     </div>
                     <SchedaCard scheda={anteprima} anteprima fotoLocale={fotoLocale} onScrivi={() => setScriviAnteprima(true)} />
+                    <div className="hidden lg:block space-y-1.5">
+                        <MappaStudio punti={puntiStudio} spostabile onSposta={spostaStudio} className="h-56" etichetta="Posizione dello studio" />
+                        <p className="font-body text-[11px] text-nebbia/30">{suggerimentoMappa}</p>
+                    </div>
                     <button type="button" onClick={() => setCompletaAperta(true)}
                         className="w-full flex items-center justify-center gap-2 py-2.5 border border-oro/30 text-oro font-body text-xs hover:bg-oro/10">
                         <Eye size={13} /> Guarda la scheda completa
