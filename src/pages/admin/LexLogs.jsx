@@ -653,6 +653,7 @@ export default function LexLogs() {
                                 <th className="px-3 py-2 font-body text-[10px] uppercase tracking-wider text-nebbia/40">Endpoint</th>
                                 <th className="px-3 py-2 font-body text-[10px] uppercase tracking-wider text-nebbia/40">Utente</th>
                                 <th className="px-3 py-2 font-body text-[10px] uppercase tracking-wider text-nebbia/40">Domanda</th>
+                                <th className="px-3 py-2 font-body text-[10px] uppercase tracking-wider text-nebbia/40 text-right" title="File allegati alla domanda (registrati dal 05-12-2026)">Allegati</th>
                                 <th className="px-3 py-2 font-body text-[10px] uppercase tracking-wider text-nebbia/40 text-right">Token</th>
                                 <th className="px-3 py-2 font-body text-[10px] uppercase tracking-wider text-nebbia/40 text-right">Costo</th>
                                 <th className="px-3 py-2 font-body text-[10px] uppercase tracking-wider text-nebbia/40 text-right">Durata</th>
@@ -662,7 +663,7 @@ export default function LexLogs() {
                         <tbody>
                             {richiesteUtente.length === 0 ? (
                                 <tr>
-                                    <td colSpan={9} className="px-3 py-8 text-center font-body text-sm text-nebbia/30">
+                                    <td colSpan={10} className="px-3 py-8 text-center font-body text-sm text-nebbia/30">
                                         {loadingPagina ? 'Caricamento...' : 'Nessuna richiesta per questi filtri'}
                                     </td>
                                 </tr>
@@ -832,6 +833,12 @@ function RigaLog({ log, aperto, onTogliApri, logsCatena }) {
                 <td className="px-3 py-2 font-body text-xs text-nebbia/50 max-w-[280px] truncate" title={log.domanda ?? ''}>
                     {log.domanda ?? '—'}
                 </td>
+                {/* 05-12-2026: quanti file ha allegato (lex-lead lo scrive nei metadati della riga 'lead'); prima: — */}
+                <td className="px-3 py-2 font-body text-xs text-right tabular-nums whitespace-nowrap">
+                    {Number.isInteger(log.metadati?.allegati)
+                        ? <span className={log.metadati.allegati > 0 ? 'text-oro' : 'text-nebbia/30'}>{log.metadati.allegati}</span>
+                        : <span className="text-nebbia/20">—</span>}
+                </td>
                 <td className="px-3 py-2 font-body text-xs text-nebbia/40 text-right tabular-nums whitespace-nowrap">
                     {formatNumero(tokenInEffettivo)} / {formatNumero(tokenOutEffettivo)}
                 </td>
@@ -851,7 +858,7 @@ function RigaLog({ log, aperto, onTogliApri, logsCatena }) {
             {/* Drill-down catena */}
             {aperto && (
                 <tr className="bg-petrolio/30">
-                    <td colSpan={9} className="p-4 border-b border-white/5">
+                    <td colSpan={10} className="p-4 border-b border-white/5">
                         <DettaglioCatena log={log} catena={logsCatena} />
                     </td>
                 </tr>
