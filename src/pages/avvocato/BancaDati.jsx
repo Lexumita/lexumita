@@ -5,7 +5,7 @@
 import { useState, useEffect, useRef, Fragment } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
-import { campiDocumentoOrigine } from '@/lib/documentoOrigine'
+import { campiDocumentoOrigine, origineDaDocumenti, MAX_DOCUMENTI_PER_DOMANDA } from '@/lib/documentoOrigine'
 import { escapeHtml } from '@/lib/escapeHtml'
 import { sanitizzaErrore } from '@/lib/sanitizzaErrore'
 import { useAuth } from '@/context/AuthContext'
@@ -652,13 +652,13 @@ function RicercaAI({ codice, onRisultato, crediti, setCrediti, messaggi, onAggio
 
     // Riga `ricerche` condivisa tra "Salva in pratica" e "Aggiungi a etichetta"
     const [ricercaSalvataId, setRicercaSalvataId] = useState(null)
-    // 07-10-2026: il documento che la conversazione salvata ricorda (per collegarle il documento dell'archivio
-    // se lo si salva dopo)
-    const documentoRicercaRef = useRef(null)
-    // 07-10-2026: il documento mandato a Lex con l'ultima domanda: è quello che la conversazione salvata ricorda,
+    // 07-10-2026: i documenti che la conversazione salvata ricorda (per collegarle il documento dell'archivio
+    // se lo si salva dopo). 11-12-2026: tutti i file della domanda, [{ id, nome, archivioId }]
+    const documentiRicercaRef = useRef([])
+    // 07-10-2026: i documenti mandati a Lex con l'ultima domanda: sono quelli che la conversazione salvata ricorda,
     // come nell'app. Un documento allegato senza farci domande non conta; uno tolto dalla chat dopo la risposta
-    // resta.
-    const [documentoUsato, setDocumentoUsato] = useState(null)   // { id, nome, archivioId }
+    // resta. 11-12-2026: fino a 5, nell'ordine in cui sono stati allegati.
+    const [documentiUsati, setDocumentiUsati] = useState([])   // [{ id, nome, archivioId }]
 
     const abortControllerRef = useRef(null)
 
@@ -704,12 +704,18 @@ function RicercaAI({ codice, onRisultato, crediti, setCrediti, messaggi, onAggio
         return () => { fermo = true; clearInterval(timer) }
     }, [ritornoLampo])
 
-    // ── Documento allegato (effimero: l'analisi dura 4 ore) ──
-    // Arriva dal dispositivo (e si può salvare in archivio) oppure dall'archivio
+    // ── Documenti allegati (effimeri: l'analisi dura 4 ore) ──
+    // Arrivano dal dispositivo (e si possono salvare in archivio) oppure dall'archivio
     // (si usa il testo che l'archivio ha già letto, niente nuovo caricamento).
-    const [documento, setDocumento] = useState(null)   // { id, nome, n_chunk, troncato, scadenza, origine, archivioId }
-    const [caricandoDoc, setCaricandoDoc] = useState(false)
-    const [erroreDoc, setErroreDoc] = useState(null)
+    // 11-12-2026: fino a 5 file per domanda. Il 09-12 un utente aveva un preliminare e una proposta di proroga e Lex
+    // poteva leggerne uno solo. I file si leggono uno alla volta, nell'ordine in cui arrivano, e intanto la domanda
+    // aspetta. Ogni file ha il suo nome, la sua × e il suo «Vuoi salvarlo nel tuo archivio?». Lex li riceve tutti
+    // (documento_ids; documento_id resta il primo, per il Lead di prima): con un file solo la richiesta è quella di sempre.
+    const [documenti, setDocumenti] = useState([])   // [{ chiave, id, nome, n_chunk, troncato, scadenza, origine, archivioId, firma }]
+    const [inLettura, setInLettura] = useState([])   // [{ chiave, nome }]: la coda; il primo si sta leggendo
+    const codaRef = useRef([])                       // [{ chiave, nome, file } | { chiave, nome, archivio }]
+    const lettoreAttivoRef = useRef(false)
+    const [erroriDoc, setErroriDoc] = useState([])
     const fileInputRef = useRef(null)
     const [trascinando, setTrascinando] = useState(false)
     const [notaAllegato, setNotaAllegato] = useState(null)
@@ -717,84 +723,79 @@ function RicercaAI({ codice, onRisultato, crediti, setCrediti, messaggi, onAggio
     const { profile } = useAuth()
     const titolareArchivio = titolareDi(profile)
     const [pickerArchivio, setPickerArchivio] = useState(false)
-    // File e testo del documento dal dispositivo: servono per salvarlo senza rileggerlo.
+    // File e testo dei documenti dal dispositivo: servono per salvarli senza rileggerli (chiave → { file, testo }).
     // Restano solo in memoria nella pagina.
-    const daSalvareRef = useRef(null)
-    // null | chiedi | verifica | categoria | salvando | salvato | errore
-    const [salvataggio, setSalvataggio] = useState(null)
+    const daSalvareRef = useRef(new Map())
+    // Salvataggio in archivio di ogni documento dal dispositivo, chiave → { fase, ... }
+    // fase: chiedi | verifica | categoria | salvando | salvato | errore
+    const [salvataggi, setSalvataggi] = useState({})
+    const statoSalvataggio = (chiave, stato) => setSalvataggi(tutti => {
+        const nuovi = { ...tutti }
+        if (stato) nuovi[chiave] = stato
+        else delete nuovi[chiave]
+        return nuovi
+    })
 
-    async function allegaDocumento(file) {
-        if (!file) return
-        setErroreDoc(null)
-        setCaricandoDoc(true)
-        try {
-            const { data: { session } } = await supabase.auth.getSession()
+    const caricandoDoc = inLettura.length > 0
+    const postiLiberi = () => MAX_DOCUMENTI_PER_DOMANDA - documenti.length - codaRef.current.length
+    const elencoNomi = nomi => nomi.map(n => `«${n}»`).join(', ')
+    const firmaFile = file => `${file.name}|${file.size}`
 
-            // 1) estrazione del testo (con OCR di fallback lato server)
-            const formData = new FormData()
-            formData.append('file', file)
-            const resTesto = await fetch(
-                `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/extract-pdf-text`,
-                { method: 'POST', headers: { Authorization: `Bearer ${session?.access_token}` }, body: formData }
-            )
-            const jsonTesto = await resTesto.json()
-            if (!jsonTesto.ok) throw new Error(jsonTesto.error ?? 'Estrazione del testo non riuscita')
+    // File dal dispositivo: estrazione del testo, poi indicizzazione effimera
+    async function leggiDalDispositivo(file) {
+        const { data: { session } } = await supabase.auth.getSession()
 
-            // 2) indicizzazione effimera: il file NON viene salvato, solo il testo
-            const resDoc = await fetch(
-                `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/analizza-documento`,
-                {
-                    method: 'POST',
-                    headers: { Authorization: `Bearer ${session?.access_token}`, 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ testo: jsonTesto.testo, nome_file: file.name }),
-                }
-            )
-            const jsonDoc = await resDoc.json()
-            if (!jsonDoc.ok) throw new Error(jsonDoc.error ?? 'Indicizzazione non riuscita')
+        // 1) estrazione del testo (con OCR di fallback lato server)
+        const formData = new FormData()
+        formData.append('file', file)
+        const resTesto = await fetch(
+            `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/extract-pdf-text`,
+            { method: 'POST', headers: { Authorization: `Bearer ${session?.access_token}` }, body: formData }
+        )
+        const jsonTesto = await resTesto.json()
+        if (!jsonTesto.ok) throw new Error(jsonTesto.error ?? 'Estrazione del testo non riuscita')
 
-            daSalvareRef.current = { file, testo: jsonTesto.testo }
-            setDocumento({
+        // 2) indicizzazione effimera: il file NON viene salvato, solo il testo
+        const resDoc = await fetch(
+            `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/analizza-documento`,
+            {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${session?.access_token}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ testo: jsonTesto.testo, nome_file: file.name }),
+            }
+        )
+        const jsonDoc = await resDoc.json()
+        if (!jsonDoc.ok) throw new Error(jsonDoc.error ?? 'Indicizzazione non riuscita')
+
+        return {
+            documento: {
                 id: jsonDoc.documento_id,
                 nome: file.name,
                 n_chunk: jsonDoc.n_chunk,
                 troncato: jsonDoc.troncato,
                 scadenza: jsonDoc.expires_at,
                 origine: 'dispositivo',
-            })
-            setSalvataggio({ fase: 'chiedi' })
-        } catch (err) {
-            setErroreDoc(err.message)
-            setNotaAllegato(null)
-            setDocumento(null)
-            daSalvareRef.current = null
-            setSalvataggio(null)
-        } finally {
-            setCaricandoDoc(false)
-            if (fileInputRef.current) fileInputRef.current.value = ''
+                firma: firmaFile(file),
+            },
+            daSalvare: { file, testo: jsonTesto.testo },
         }
     }
 
     // Documento già in archivio: si analizza il testo che l'archivio ha già letto
-    async function analizzaDaArchivio(doc) {
-        setPickerArchivio(false)
-        setErroreDoc(null)
-        setNotaAllegato(null)
-        setCaricandoDoc(true)
-        daSalvareRef.current = null
-        setSalvataggio(null)
-        try {
-            const { data: { session } } = await supabase.auth.getSession()
-            const res = await fetch(
-                `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/analizza-documento`,
-                {
-                    method: 'POST',
-                    headers: { Authorization: `Bearer ${session?.access_token}`, 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ archivio_documento_id: doc.id }),
-                }
-            )
-            const json = await res.json()
-            if (!json.ok) throw new Error(json.error ?? 'Indicizzazione non riuscita')
-            setDocumento({
+    async function leggiDallArchivio(doc) {
+        const { data: { session } } = await supabase.auth.getSession()
+        const res = await fetch(
+            `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/analizza-documento`,
+            {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${session?.access_token}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ archivio_documento_id: doc.id }),
+            }
+        )
+        const json = await res.json()
+        if (!json.ok) throw new Error(json.error ?? 'Indicizzazione non riuscita')
+        return {
+            documento: {
                 id: json.documento_id,
                 nome: json.nome_file ?? doc.titolo,
                 n_chunk: json.n_chunk,
@@ -802,25 +803,107 @@ function RicercaAI({ codice, onRisultato, crediti, setCrediti, messaggi, onAggio
                 scadenza: json.expires_at,
                 origine: 'archivio',
                 archivioId: doc.id,
-            })
-        } catch (err) {
-            setErroreDoc(err.message)
-            setDocumento(null)
-        } finally {
-            setCaricandoDoc(false)
+            },
+            daSalvare: null,
         }
     }
 
-    function rimuoviDocumento() {
-        setDocumento(null)
-        daSalvareRef.current = null
-        setSalvataggio(null)
+    // La coda: un file alla volta, nell'ordine in cui sono arrivati. Un file che non si legge lo dice col suo nome;
+    // gli altri proseguono.
+    async function leggiCoda() {
+        if (lettoreAttivoRef.current) return
+        lettoreAttivoRef.current = true
+        try {
+            while (codaRef.current.length > 0) {
+                const voce = codaRef.current[0]
+                try {
+                    const letto = voce.file ? await leggiDalDispositivo(voce.file) : await leggiDallArchivio(voce.archivio)
+                    setDocumenti(ds => [...ds, { ...letto.documento, chiave: voce.chiave }])
+                    if (letto.daSalvare) {
+                        daSalvareRef.current.set(voce.chiave, letto.daSalvare)
+                        statoSalvataggio(voce.chiave, { fase: 'chiedi' })
+                    }
+                } catch (err) {
+                    setErroriDoc(e => [...e, `«${voce.nome}»: ${err.message}`])
+                } finally {
+                    codaRef.current = codaRef.current.slice(1)
+                    setInLettura(codaRef.current.map(v => ({ chiave: v.chiave, nome: v.nome })))
+                }
+            }
+        } finally {
+            lettoreAttivoRef.current = false
+        }
+    }
+
+    function accoda(voci) {
+        codaRef.current = [...codaRef.current, ...voci]
+        setInLettura(codaRef.current.map(v => ({ chiave: v.chiave, nome: v.nome })))
+        leggiCoda()
+    }
+
+    // File dal dispositivo, scelti o trascinati (anche più insieme): in coda, fino a 5 per domanda
+    function allegaFile(lista) {
+        const files = Array.from(lista ?? [])
+        if (files.length === 0) return
+        setNotaAllegato(null)
+        setErroriDoc([])
+        const ammessi = files.filter(f => /\.(pdf|docx?|txt)$/i.test(f.name))
+        if (ammessi.length === 0) {
+            setNotaAllegato('Si possono allegare file PDF, Word o di testo.')
+            return
+        }
+        // lo stesso file (nome e dimensione) si allega una volta sola
+        const presenti = new Set([
+            ...documenti.map(d => d.firma).filter(Boolean),
+            ...codaRef.current.filter(v => v.file).map(v => firmaFile(v.file)),
+        ])
+        const nuovi = []
+        const doppi = []
+        for (const f of ammessi) {
+            if (presenti.has(firmaFile(f))) doppi.push(f.name)
+            else { presenti.add(firmaFile(f)); nuovi.push(f) }
+        }
+        const presi = nuovi.slice(0, Math.max(0, postiLiberi()))
+        const note = []
+        if (ammessi.length < files.length) note.push('Ho allegato i file PDF, Word e di testo: sono i formati che Lex legge.')
+        if (doppi.length > 0) note.push(doppi.length === 1 ? `«${doppi[0]}» è già allegato.` : `${elencoNomi(doppi)} sono già allegati.`)
+        if (nuovi.length > presi.length) {
+            note.push(presi.length === 0
+                ? `Sono allegati ${MAX_DOCUMENTI_PER_DOMANDA} documenti, il massimo per una domanda.`
+                : `Lex legge fino a ${MAX_DOCUMENTI_PER_DOMANDA} documenti per domanda: ho allegato ${elencoNomi(presi.map(f => f.name))}.`)
+        }
+        setNotaAllegato(note.length > 0 ? note.join(' ') : null)
+        if (presi.length > 0) accoda(presi.map(f => ({ chiave: crypto.randomUUID(), nome: f.name, file: f })))
+    }
+
+    // Documento dall'archivio: uno alla volta, in coda come gli altri
+    function allegaDaArchivio(doc) {
+        setPickerArchivio(false)
+        setNotaAllegato(null)
+        setErroriDoc([])
+        const nome = doc.titolo || 'Documento'
+        if (documenti.some(d => d.archivioId === doc.id) || codaRef.current.some(v => v.archivio?.id === doc.id)) {
+            setNotaAllegato(`«${nome}» è già allegato.`)
+            return
+        }
+        if (postiLiberi() <= 0) {
+            setNotaAllegato(`Sono allegati ${MAX_DOCUMENTI_PER_DOMANDA} documenti, il massimo per una domanda.`)
+            return
+        }
+        accoda([{ chiave: crypto.randomUUID(), nome, archivio: doc }])
+    }
+
+    function rimuoviDocumento(chiave) {
+        setDocumenti(ds => ds.filter(d => d.chiave !== chiave))
+        daSalvareRef.current.delete(chiave)
+        statoSalvataggio(chiave, null)
         setNotaAllegato(null)
     }
 
     // ── File trascinati sul riquadro della domanda (30-10-2026) ──
-    // Entrano come «dal tuo dispositivo», uno alla volta. Prima il browser apriva il file al posto della pagina
-    // oppure (Safari) scriveva nella domanda il suo percorso: Lex riceveva il percorso e mai il documento.
+    // Entrano come «dal tuo dispositivo» (dall'11-12-2026 anche più insieme, fino a 5). Prima il browser apriva il file
+    // al posto della pagina oppure (Safari) scriveva nella domanda il suo percorso: Lex riceveva il percorso e mai il
+    // documento.
     const conFile = e => Array.from(e.dataTransfer?.types ?? []).includes('Files')
 
     function sopraConFile(e) {
@@ -841,30 +924,35 @@ function RicercaAI({ codice, onRisultato, crediti, setCrediti, messaggi, onAggio
         e.preventDefault()
         setTrascinando(false)
         const files = Array.from(e.dataTransfer.files ?? [])
-        if (files.length === 0 || cercando || caricandoDoc) return
-        if (documento) {
-            setNotaAllegato("C'è già un documento allegato: toglilo per allegarne un altro.")
-            return
-        }
-        const ammessi = files.filter(f => /\.(pdf|docx?|txt)$/i.test(f.name))
-        if (ammessi.length === 0) {
-            setNotaAllegato('Si possono allegare file PDF, Word o di testo.')
-            return
-        }
-        setNotaAllegato(files.length > 1
-            ? `Lex legge un documento alla volta: ho allegato «${ammessi[0].name}». Per gli altri, togli questo e allegali uno per volta.`
-            : null)
-        allegaDocumento(ammessi[0])
+        if (files.length === 0 || cercando) return
+        allegaFile(files)
+    }
+
+    // 07-10-2026: la conversazione era già salvata con questo documento: ora punta al documento dell'archivio.
+    // 11-12-2026: con due o più file si riscrive l'elenco dei file (il database ricontrolla ogni documento).
+    async function collegaRicercaSalvata(idEffimero, archivioId) {
+        const ricordati = documentiRicercaRef.current
+        if (!ricercaSalvataId || !idEffimero || !ricordati.some(u => u.id === idEffimero)) return
+        const aggiornati = ricordati.map(u => (u.id === idEffimero ? { ...u, archivioId } : u))
+        documentiRicercaRef.current = aggiornati
+        const campi = aggiornati.length === 1
+            ? { archivio_documento_id: archivioId }
+            : campiDocumentoOrigine(origineDaDocumenti(aggiornati))
+        const { error } = await supabase
+            .from('ricerche')
+            .update(campi)
+            .eq('id', ricercaSalvataId)
+        if (error) console.warn('collegamento ricerca-documento non salvato:', error.message)
     }
 
     // «Salva»: prima lo spazio (stessa regola del server), poi la scelta della categoria
-    async function chiediCategoria() {
-        const daSalvare = daSalvareRef.current
+    async function chiediCategoria(chiave) {
+        const daSalvare = daSalvareRef.current.get(chiave)
         if (!daSalvare) {
-            setSalvataggio({ fase: 'errore', messaggio: 'Il file non è più disponibile: ricaricalo per salvarlo.' })
+            statoSalvataggio(chiave, { fase: 'errore', messaggio: 'Il file non è più disponibile: ricaricalo per salvarlo.' })
             return
         }
-        setSalvataggio({ fase: 'verifica' })
+        statoSalvataggio(chiave, { fase: 'verifica' })
         try {
             const [spazio, categorie] = await Promise.all([
                 leggiSpazioArchivio(titolareArchivio),
@@ -872,20 +960,21 @@ function RicercaAI({ codice, onRisultato, crediti, setCrediti, messaggi, onAggio
             ])
             const blocco = motivoBloccoArchivio(spazio, daSalvare.file.size)
             if (blocco) {
-                setSalvataggio({ fase: 'errore', messaggio: blocco, acquista: spazio.scrivibile ? 'spazio' : 'rinnova' })
+                statoSalvataggio(chiave, { fase: 'errore', messaggio: blocco, acquista: spazio.scrivibile ? 'spazio' : 'rinnova' })
                 return
             }
-            setSalvataggio({ fase: 'categoria', categorie, categoriaId: '' })
+            statoSalvataggio(chiave, { fase: 'categoria', categorie, categoriaId: '' })
         } catch (err) {
-            setSalvataggio({ fase: 'errore', messaggio: err.message })
+            statoSalvataggio(chiave, { fase: 'errore', messaggio: err.message })
         }
     }
 
-    async function confermaSalvataggio() {
-        const daSalvare = daSalvareRef.current
-        const scelta = salvataggio
+    async function confermaSalvataggio(chiave) {
+        const daSalvare = daSalvareRef.current.get(chiave)
+        const scelta = salvataggi[chiave]
+        const allegato = documenti.find(d => d.chiave === chiave)
         if (!daSalvare || scelta?.fase !== 'categoria') return
-        setSalvataggio({ ...scelta, fase: 'salvando' })
+        statoSalvataggio(chiave, { ...scelta, fase: 'salvando' })
         try {
             const doc = await salvaInArchivio({
                 file: daSalvare.file,
@@ -894,24 +983,17 @@ function RicercaAI({ codice, onRisultato, crediti, setCrediti, messaggi, onAggio
                 userId: profile.id,
                 categoriaId: scelta.categoriaId || null,
             })
-            daSalvareRef.current = null
-            setDocumento(d => (d ? { ...d, origine: 'archivio', archivioId: doc.id } : d))
-            // se è il documento delle risposte, quella che si salverà punterà all'archivio
-            setDocumentoUsato(u => (u && u.id === documento?.id ? { ...u, archivioId: doc.id } : u))
-            // 07-10-2026: la conversazione era già salvata con questo documento: ora punta al documento dell'archivio
-            if (ricercaSalvataId && documento?.id && documentoRicercaRef.current === documento.id) {
-                const { error } = await supabase
-                    .from('ricerche')
-                    .update({ archivio_documento_id: doc.id })
-                    .eq('id', ricercaSalvataId)
-                if (error) console.warn('collegamento ricerca-documento non salvato:', error.message)
-            }
-            setSalvataggio({
+            daSalvareRef.current.delete(chiave)
+            setDocumenti(ds => ds.map(d => (d.chiave === chiave ? { ...d, origine: 'archivio', archivioId: doc.id } : d)))
+            // se è uno dei documenti delle risposte, quella che si salverà punterà all'archivio
+            setDocumentiUsati(us => us.map(u => (u.id === allegato?.id ? { ...u, archivioId: doc.id } : u)))
+            await collegaRicercaSalvata(allegato?.id, doc.id)
+            statoSalvataggio(chiave, {
                 fase: 'salvato',
                 categoria: scelta.categorie.find(c => c.id === scelta.categoriaId)?.nome ?? 'Senza categoria',
             })
         } catch (err) {
-            setSalvataggio({
+            statoSalvataggio(chiave, {
                 fase: 'errore',
                 messaggio: err.message,
                 acquista: /sola lettura/i.test(err.message) ? 'rinnova' : /spazio/i.test(err.message) ? 'spazio' : null,
@@ -922,6 +1004,8 @@ function RicercaAI({ codice, onRisultato, crediti, setCrediti, messaggi, onAggio
     async function cerca(domandaInput, opzioni = {}) {
         const domandaCorrente = domandaInput ?? domanda
         if (!domandaCorrente.trim()) return
+        // 11-12-2026: mentre un documento si legge la domanda aspetta (il pulsante è spento)
+        if (caricandoDoc) return
         if (crediti !== null && crediti <= 0) {
             // Si propone il Pacchetto Lampo; la domanda resta nella casella per quando si riparte.
             if (domandaInput && !domanda.trim()) setDomanda(domandaCorrente)
@@ -931,6 +1015,18 @@ function RicercaAI({ codice, onRisultato, crediti, setCrediti, messaggi, onAggio
         setRitornoLampo(null)
         setUltimaUsata(false)
 
+        // 11-12-2026: documenti allegati non più disponibili (restano 4 ore): si tolgono dall'elenco, col loro nome, e la
+        // domanda resta nella casella. Prima lo diceva Lex dopo l'invio (senza scalare il credito).
+        const scaduti = documenti.filter(d => d.scadenza && new Date(d.scadenza) <= new Date())
+        if (scaduti.length > 0) {
+            for (const d of scaduti) rimuoviDocumento(d.chiave)
+            setErroriDoc([scaduti.length === 1
+                ? `«${scaduti[0].nome}» non è più disponibile: i documenti restano a disposizione di Lex per 4 ore. Allegalo di nuovo e invia la domanda.`
+                : `${elencoNomi(scaduti.map(d => d.nome))} non sono più disponibili: i documenti restano a disposizione di Lex per 4 ore. Allegali di nuovo e invia la domanda.`])
+            if (domandaInput && !domanda.trim()) setDomanda(domandaCorrente)
+            return
+        }
+
         if (!opzioni.tipoRichiesta || opzioni.tipoRichiesta === 'query_iniziale') {
             setDomanda('')
         }
@@ -939,8 +1035,9 @@ function RicercaAI({ codice, onRisultato, crediti, setCrediti, messaggi, onAggio
         setFaseCorrente(null)
         setStreamingTesto('')
         setMeta(null)
-        // la domanda parte con il documento allegato: è l'ultimo documento usato
-        if (documento) setDocumentoUsato({ id: documento.id, nome: documento.nome, archivioId: documento.archivioId ?? null })
+        // la domanda parte con i documenti allegati: sono gli ultimi documenti usati
+        const inviati = documenti
+        if (inviati.length > 0) setDocumentiUsati(inviati.map(d => ({ id: d.id, nome: d.nome, archivioId: d.archivioId ?? null })))
 
         const nuovaConv = [...conversazione, { role: 'user', content: domandaCorrente }]
         setConversazione(nuovaConv)
@@ -964,7 +1061,9 @@ function RicercaAI({ codice, onRisultato, crediti, setCrediti, messaggi, onAggio
                         subagent_target: opzioni.subagentTarget,
                         filtro_approfondimento: opzioni.filtroApprofondimento,
                         client_conversation_id: clientConversationId,
-                        documento_id: documento?.id ?? null,
+                        documento_id: inviati[0]?.id ?? null,
+                        // 11-12-2026: con due o più file anche tutti gli id, nell'ordine in cui sono stati allegati
+                        ...(inviati.length >= 2 ? { documento_ids: inviati.map(d => d.id) } : {}),
                     }),
                     signal: abortControllerRef.current.signal,
                 }
@@ -1059,6 +1158,13 @@ function RicercaAI({ codice, onRisultato, crediti, setCrediti, messaggi, onAggio
                 setErrore('La risposta si e\u0300 interrotta prima della fine: il testo qui sotto e\u0300 parziale. Rilancia la domanda per averla completa.')
             }
 
+            // 11-12-2026: due o più file a un Lead che ne legge uno solo (la versione di prima non risponde con
+            // documenti_letti): la risposta si basa sul primo, e lo si dice
+            if (inviati.length >= 2 && doneRicevuto && tipoRisposta !== 'rigettata' && tipoRisposta !== 'messaggio_standard'
+                && metaFinale?.documenti_letti === undefined) {
+                setNotaAllegato(`Questa risposta si basa sul primo documento allegato, «${inviati[0].nome}». Per gli altri documenti fai una domanda per ciascuno, allegandolo da solo.`)
+            }
+
             const messaggioCompleto = {
                 role: 'assistant',
                 content: testoAccumulato,
@@ -1124,18 +1230,19 @@ function RicercaAI({ codice, onRisultato, crediti, setCrediti, messaggi, onAggio
         setMeta(null)
         setClientConversationId(crypto.randomUUID())
         setRicercaSalvataId(null)
-        documentoRicercaRef.current = null
-        setDocumentoUsato(null)
+        documentiRicercaRef.current = []
+        setDocumentiUsati([])
         if (onAggiornaMessaggi) onAggiornaMessaggi([])
     }
 
-    // Conversazione salvata (in una pratica o in un'etichetta): si ricorda quale documento ha registrato
+    // Conversazione salvata (in una pratica o in un'etichetta): si ricorda quali documenti ha registrato
     function ricercaSalvata(id) {
         setRicercaSalvataId(id)
-        documentoRicercaRef.current = documentoUsato?.id ?? null
+        documentiRicercaRef.current = documentiUsati
     }
 
-    const documentoOrigine = documentoUsato ? { archivioId: documentoUsato.archivioId ?? null, nome: documentoUsato.nome } : null
+    // { archivioId, nome } del primo file; con due o più file anche l'elenco (vedi documentoOrigine.js)
+    const documentoOrigine = origineDaDocumenti(documentiUsati)
 
     function approfondisci(filtro_key, label, subagent_source) {
         cerca(`Approfondisci: ${label}`, {
@@ -1265,7 +1372,7 @@ function RicercaAI({ codice, onRisultato, crediti, setCrediti, messaggi, onAggio
                                                     <button
                                                         key={idx}
                                                         onClick={() => approfondisci(a.filtro_key, a.label, a.subagent_source)}
-                                                        disabled={cercando}
+                                                        disabled={cercando || caricandoDoc}
                                                         className="text-left bg-petrolio border border-salvia/15 hover:border-salvia/40 p-3 transition-colors disabled:opacity-40 group"
                                                     >
                                                         <div className="flex items-start justify-between gap-2 mb-1">
@@ -1401,7 +1508,9 @@ function RicercaAI({ codice, onRisultato, crediti, setCrediti, messaggi, onAggio
                 <textarea
                     rows={3}
                     placeholder={
-                        documento
+                        documenti.length > 1
+                            ? 'Cosa devo cercare in questi documenti? Es. confronta date, importi e scadenze...'
+                            : documenti.length === 1
                             ? 'Cosa devo cercare in questo documento? Es. verifica le clausole vessatorie...'
                             : conversazione.length > 0
                                 ? 'Approfondisci o fai una nuova domanda...'
@@ -1422,66 +1531,42 @@ function RicercaAI({ codice, onRisultato, crediti, setCrediti, messaggi, onAggio
                     </p>
                 )}
 
-                {/* ── Documento allegato: effimero, mai archiviato ── */}
+                {/* ── Documenti allegati: effimeri, mai archiviati se non lo si chiede (fino a 5 per domanda) ── */}
                 <input
                     ref={fileInputRef}
                     type="file"
                     accept=".pdf,.doc,.docx,.txt"
+                    multiple
                     className="hidden"
-                    onChange={e => { setNotaAllegato(null); allegaDocumento(e.target.files?.[0]) }}
+                    onChange={e => { const files = Array.from(e.target.files ?? []); e.target.value = ''; allegaFile(files) }}
                 />
 
-                {!documento ? (
-                    caricandoDoc ? (
-                        <p className="flex items-center gap-2 min-h-[40px] font-body text-xs text-oro/80">
-                            <span className="animate-spin w-3 h-3 border-2 border-oro border-t-transparent rounded-full" /> Lettura del documento...
-                        </p>
-                    ) : (
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-0">
-                            <span className="flex items-center gap-1.5 font-body text-xs text-nebbia/45">
-                                <Plus size={12} /> <span>Allega un documento da analizzare<span className="hidden sm:inline">, anche trascinandolo qui</span>:</span>
-                            </span>
-                            <button
-                                onClick={() => setPickerArchivio(true)}
-                                disabled={cercando}
-                                className="flex items-center gap-1.5 min-h-[40px] font-body text-xs text-oro/80 hover:text-oro transition-colors disabled:opacity-40"
-                            >
-                                <FolderOpen size={12} /> dal tuo archivio
-                            </button>
-                            <span className="font-body text-xs text-nebbia/20" aria-hidden="true">·</span>
-                            <button
-                                onClick={() => fileInputRef.current?.click()}
-                                disabled={cercando}
-                                className="flex items-center gap-1.5 min-h-[40px] font-body text-xs text-oro/80 hover:text-oro transition-colors disabled:opacity-40"
-                            >
-                                <Upload size={12} /> dal tuo dispositivo
-                            </button>
-                        </div>
-                    )
-                ) : (
-                    <div className="bg-petrolio/60 border border-salvia/20 px-3 py-2.5 space-y-1.5">
+                {documenti.map(doc => {
+                    const salvataggio = salvataggi[doc.chiave]
+                    return (
+                    <div key={doc.chiave} className="bg-petrolio/60 border border-salvia/20 px-3 py-2.5 space-y-1.5">
                         <div className="flex items-start justify-between gap-3">
                             <div className="flex items-start gap-2 min-w-0">
                                 <FileText size={13} className="text-salvia shrink-0 mt-0.5" />
                                 <div className="min-w-0">
-                                    <p className="font-body text-xs text-nebbia/80 truncate">{documento.nome}</p>
+                                    <p className="font-body text-xs text-nebbia/80 truncate">{doc.nome}</p>
                                     <p className="font-body text-xs text-nebbia/35 break-words">
-                                        {documento.n_chunk} passaggi indicizzati · {documento.origine === 'archivio'
+                                        {doc.n_chunk} passaggi indicizzati · {doc.origine === 'archivio'
                                             ? 'dal tuo archivio'
                                             : 'non archiviato, si cancella dopo 4 ore'}
                                     </p>
                                 </div>
                             </div>
                             <button
-                                onClick={rimuoviDocumento}
+                                onClick={() => rimuoviDocumento(doc.chiave)}
                                 disabled={salvataggio?.fase === 'salvando'}
                                 className="p-2 -m-1 text-nebbia/30 hover:text-red-400 transition-colors shrink-0 disabled:opacity-40"
-                                title="Rimuovi il documento"
+                                title={`Rimuovi «${doc.nome}»`}
                             >
                                 <X size={13} />
                             </button>
                         </div>
-                        {documento.troncato && (
+                        {doc.troncato && (
                             <p className="font-body text-xs text-amber-400/80 flex items-start gap-1.5">
                                 <AlertCircle size={11} className="shrink-0 mt-0.5" />
                                 Documento molto lungo: analizzata solo la prima parte.
@@ -1493,13 +1578,13 @@ function RicercaAI({ codice, onRisultato, crediti, setCrediti, messaggi, onAggio
                             <div className="flex flex-wrap items-center gap-x-3 gap-y-0 pt-1 border-t border-white/5">
                                 <span className="font-body text-xs text-nebbia/55">Vuoi salvarlo nel tuo archivio?</span>
                                 <button
-                                    onClick={chiediCategoria}
+                                    onClick={() => chiediCategoria(doc.chiave)}
                                     className="flex items-center gap-1.5 min-h-[36px] font-body text-xs text-oro hover:text-oro/80 transition-colors"
                                 >
                                     <Save size={12} /> Salva
                                 </button>
                                 <button
-                                    onClick={() => setSalvataggio(null)}
+                                    onClick={() => statoSalvataggio(doc.chiave, null)}
                                     className="min-h-[36px] font-body text-xs text-nebbia/40 hover:text-nebbia/70 transition-colors"
                                 >
                                     No, grazie
@@ -1513,11 +1598,11 @@ function RicercaAI({ codice, onRisultato, crediti, setCrediti, messaggi, onAggio
                         )}
                         {(salvataggio?.fase === 'categoria' || salvataggio?.fase === 'salvando') && (
                             <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-white/5">
-                                <label htmlFor="categoria-salvataggio" className="font-body text-xs text-nebbia/55">Categoria</label>
+                                <label htmlFor={`categoria-salvataggio-${doc.chiave}`} className="font-body text-xs text-nebbia/55">Categoria</label>
                                 <select
-                                    id="categoria-salvataggio"
+                                    id={`categoria-salvataggio-${doc.chiave}`}
                                     value={salvataggio.categoriaId}
-                                    onChange={e => setSalvataggio(st => ({ ...st, categoriaId: e.target.value }))}
+                                    onChange={e => statoSalvataggio(doc.chiave, { ...salvataggio, categoriaId: e.target.value })}
                                     disabled={salvataggio.fase === 'salvando'}
                                     className="min-h-[36px] max-w-full bg-slate border border-white/10 text-nebbia/80 font-body text-xs px-2 py-1.5 outline-none focus:border-oro/40 disabled:opacity-50"
                                 >
@@ -1525,7 +1610,7 @@ function RicercaAI({ codice, onRisultato, crediti, setCrediti, messaggi, onAggio
                                     {salvataggio.categorie.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}
                                 </select>
                                 <button
-                                    onClick={confermaSalvataggio}
+                                    onClick={() => confermaSalvataggio(doc.chiave)}
                                     disabled={salvataggio.fase === 'salvando'}
                                     className="flex items-center gap-1.5 min-h-[36px] px-3 font-body text-xs text-oro border border-oro/30 hover:bg-oro/10 transition-colors disabled:opacity-50"
                                 >
@@ -1535,7 +1620,7 @@ function RicercaAI({ codice, onRisultato, crediti, setCrediti, messaggi, onAggio
                                 </button>
                                 {salvataggio.fase === 'categoria' && (
                                     <button
-                                        onClick={() => setSalvataggio({ fase: 'chiedi' })}
+                                        onClick={() => statoSalvataggio(doc.chiave, { fase: 'chiedi' })}
                                         className="min-h-[36px] font-body text-xs text-nebbia/40 hover:text-nebbia/70 transition-colors"
                                     >
                                         Annulla
@@ -1562,7 +1647,7 @@ function RicercaAI({ codice, onRisultato, crediti, setCrediti, messaggi, onAggio
                                     </Link>
                                 )}
                                 <button
-                                    onClick={() => setSalvataggio({ fase: 'chiedi' })}
+                                    onClick={() => statoSalvataggio(doc.chiave, { fase: 'chiedi' })}
                                     className="min-h-[36px] font-body text-xs text-nebbia/40 hover:text-nebbia/70 transition-colors"
                                 >
                                     Riprova
@@ -1570,6 +1655,47 @@ function RicercaAI({ codice, onRisultato, crediti, setCrediti, messaggi, onAggio
                             </div>
                         )}
                     </div>
+                    )
+                })}
+
+                {/* Documenti in lettura, uno alla volta: intanto la domanda aspetta */}
+                {inLettura.map((v, i) => (
+                    <p key={v.chiave} className="flex items-center gap-2 min-h-[40px] min-w-0 font-body text-xs text-oro/80">
+                        {i === 0
+                            ? <span className="animate-spin w-3 h-3 border-2 border-oro border-t-transparent rounded-full shrink-0" />
+                            : <FileText size={12} className="shrink-0 text-oro/50" />}
+                        <span className="truncate">{i === 0 ? `Lettura di «${v.nome}»...` : `In attesa: «${v.nome}»`}</span>
+                    </p>
+                ))}
+
+                {documenti.length + inLettura.length < MAX_DOCUMENTI_PER_DOMANDA ? (
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-0">
+                        <span className="flex items-center gap-1.5 font-body text-xs text-nebbia/45">
+                            <Plus size={12} />
+                            {documenti.length + inLettura.length === 0
+                                ? <span>Allega fino a {MAX_DOCUMENTI_PER_DOMANDA} documenti da analizzare<span className="hidden sm:inline">, anche trascinandoli qui</span>:</span>
+                                : <span>Allega un altro documento<span className="hidden sm:inline">, anche trascinandolo qui</span>:</span>}
+                        </span>
+                        <button
+                            onClick={() => setPickerArchivio(true)}
+                            disabled={cercando}
+                            className="flex items-center gap-1.5 min-h-[40px] font-body text-xs text-oro/80 hover:text-oro transition-colors disabled:opacity-40"
+                        >
+                            <FolderOpen size={12} /> dal tuo archivio
+                        </button>
+                        <span className="font-body text-xs text-nebbia/20" aria-hidden="true">·</span>
+                        <button
+                            onClick={() => fileInputRef.current?.click()}
+                            disabled={cercando}
+                            className="flex items-center gap-1.5 min-h-[40px] font-body text-xs text-oro/80 hover:text-oro transition-colors disabled:opacity-40"
+                        >
+                            <Upload size={12} /> dal tuo dispositivo
+                        </button>
+                    </div>
+                ) : (
+                    <p className="flex items-center gap-1.5 min-h-[40px] font-body text-xs text-nebbia/45">
+                        <Check size={12} /> Sono allegati {MAX_DOCUMENTI_PER_DOMANDA} documenti, il massimo per una domanda.
+                    </p>
                 )}
 
                 {notaAllegato && (
@@ -1578,11 +1704,11 @@ function RicercaAI({ codice, onRisultato, crediti, setCrediti, messaggi, onAggio
                     </p>
                 )}
 
-                {erroreDoc && (
-                    <p className="font-body text-xs text-red-400 flex items-center gap-1.5">
-                        <AlertCircle size={11} />{erroreDoc}
+                {erroriDoc.map((testo, i) => (
+                    <p key={i} className="font-body text-xs text-red-400 flex items-start gap-1.5 break-words">
+                        <AlertCircle size={11} className="shrink-0 mt-0.5" />{testo}
                     </p>
-                )}
+                ))}
 
                 {errore && errore !== 'crediti_esauriti' && (
                     <p className="font-body text-xs text-red-400 flex items-center gap-1.5">
@@ -1644,7 +1770,7 @@ function RicercaAI({ codice, onRisultato, crediti, setCrediti, messaggi, onAggio
 
                 <button
                     onClick={() => cerca()}
-                    disabled={cercando || !domanda.trim()}
+                    disabled={cercando || caricandoDoc || !domanda.trim()}
                     className="flex items-center justify-center gap-2 w-full py-2.5 bg-salvia/10 border border-salvia/30 text-salvia font-body text-sm hover:bg-salvia/20 transition-colors disabled:opacity-40"
                 >
                     {cercando
@@ -1668,7 +1794,7 @@ function RicercaAI({ codice, onRisultato, crediti, setCrediti, messaggi, onAggio
             <ScegliDaArchivio
                 aperto={pickerArchivio}
                 onChiudi={() => setPickerArchivio(false)}
-                onScegli={analizzaDaArchivio}
+                onScegli={allegaDaArchivio}
                 titolareId={titolareArchivio}
                 userId={profile?.id}
                 rottaArchivio={rottaArchivio(profile?.role)}
