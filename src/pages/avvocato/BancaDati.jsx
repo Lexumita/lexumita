@@ -1301,7 +1301,7 @@ function RicercaAI({ codice, onRisultato, crediti, setCrediti, messaggi, onAggio
                     <p className="font-body text-sm font-medium text-nebbia">Lex — AI Assistant</p>
                     {conversazione.length > 0 && (
                         <span className="font-body text-xs text-salvia/60 border border-salvia/20 px-2 py-0.5">
-                            {Math.floor(conversazione.length / 2)} scambi
+                            {Math.floor(conversazione.length / 2) === 1 ? '1 scambio' : `${Math.floor(conversazione.length / 2)} scambi`}
                         </span>
                     )}
                 </div>
@@ -1551,7 +1551,7 @@ function RicercaAI({ codice, onRisultato, crediti, setCrediti, messaggi, onAggio
                                 <div className="min-w-0">
                                     <p className="font-body text-xs text-nebbia/80 truncate">{doc.nome}</p>
                                     <p className="font-body text-xs text-nebbia/35 break-words">
-                                        {doc.n_chunk} passaggi indicizzati · {doc.origine === 'archivio'
+                                        {doc.n_chunk === 1 ? '1 passaggio indicizzato' : `${doc.n_chunk ?? 0} passaggi indicizzati`} · {doc.origine === 'archivio'
                                             ? 'dal tuo archivio'
                                             : 'non archiviato, si cancella dopo 4 ore'}
                                     </p>
