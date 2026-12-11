@@ -1,10 +1,11 @@
 // src/pages/avvocato/PraticaDettaglio.jsx
 import { useState, useEffect } from 'react'
-import { useParams, useNavigate, Link } from 'react-router-dom'
-import { Badge } from '@/components/shared'
+import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom'
+import { Badge, BackButton } from '@/components/shared'
 import {
     Plus, Search, FileText, Calendar, Sparkles, X, Save, AlertCircle,
-    Download, Gavel, ChevronRight, Clock, MapPin, ArrowLeft, StickyNote, Trash2, Check
+    Download, Gavel, ChevronRight, Clock, MapPin, ArrowLeft, StickyNote, Trash2, Check,
+    Briefcase, Lock
 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { apriFile } from '@/lib/fileSpazio'
@@ -45,84 +46,45 @@ function BackToPratiche() {
 }
 
 // ─────────────────────────────────────────────────────────────
-// NOTE MODAL
+// NOTE INTERNE — scheda (11-12-2026: prima era una finestra sopra la pagina)
 // ─────────────────────────────────────────────────────────────
-function NoteInterneModal({ note, setNote, onSalva, salvando, salvate, ultimaModifica, onClose }) {
-    useEffect(() => {
-        const onKey = e => { if (e.key === 'Escape') onClose() }
-        window.addEventListener('keydown', onKey)
-        return () => window.removeEventListener('keydown', onKey)
-    }, [onClose])
-
+function NoteInterne({ note, setNote, onSalva, salvando, salvate, ultimaModifica }) {
     return (
-        <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-petrolio/80 backdrop-blur-sm"
-            onClick={onClose}
-        >
-            <div
-                className="bg-slate border border-white/10 w-full max-w-2xl max-h-[85vh] flex flex-col shadow-2xl"
-                onClick={e => e.stopPropagation()}
-            >
-                <div className="flex items-center justify-between px-5 py-4 border-b border-white/5 shrink-0">
-                    <div className="flex items-center gap-2">
-                        <StickyNote size={14} className="text-oro" />
-                        <p className="font-body text-sm font-medium text-nebbia">Note interne</p>
-                        <span className="font-body text-xs text-nebbia/30">— solo di questa pratica</span>
-                    </div>
-                    <button
-                        onClick={onClose}
-                        className="p-2 -m-2 lg:p-0 lg:m-0 text-nebbia/40 hover:text-nebbia transition-colors"
-                    >
-                        <X size={16} />
-                    </button>
+        <div className="bg-slate border border-white/5 p-5 space-y-3">
+            <div className="flex items-center gap-2 flex-wrap">
+                <p className="section-label">Note interne</p>
+                <span className="font-body text-xs text-nebbia/30">— solo di questa pratica</span>
+            </div>
+            <textarea
+                rows={12}
+                placeholder="Note interne sulla pratica — strategia, promemoria, osservazioni..."
+                value={note}
+                onChange={e => setNote(e.target.value)}
+                className="w-full bg-petrolio border border-white/10 text-nebbia font-body text-sm px-4 py-3 outline-none focus:border-oro/50 resize-y placeholder:text-nebbia/25"
+            />
+            <p className="font-body text-xs text-nebbia/30">
+                Queste note sono visibili solo a te e ai collaboratori della pratica. Non vengono lette da Lex AI né dal generatore di documenti.
+            </p>
+            {salvate && (
+                <div className="p-2.5 bg-salvia/10 border border-salvia/30 flex items-center gap-2 animate-fade-in">
+                    <Check size={13} className="text-salvia shrink-0" />
+                    <p className="font-body text-xs text-salvia">Note salvate</p>
                 </div>
-
-                <div className="flex-1 overflow-y-auto p-5">
-                    <textarea
-                        rows={12}
-                        autoFocus
-                        placeholder="Note interne sulla pratica — strategia, promemoria, osservazioni..."
-                        value={note}
-                        onChange={e => setNote(e.target.value)}
-                        className="w-full bg-petrolio border border-white/10 text-nebbia font-body text-sm px-4 py-3 outline-none focus:border-oro/50 resize-none placeholder:text-nebbia/25"
-                    />
-                    <p className="font-body text-xs text-nebbia/30 mt-2">
-                        Queste note sono visibili solo a te e ai collaboratori della pratica. Non vengono lette da Lex AI né dal generatore di documenti.
-                    </p>
-
-                    {salvate && (
-                        <div className="mt-3 p-2.5 bg-salvia/10 border border-salvia/30 flex items-center gap-2 animate-fade-in">
-                            <Check size={13} className="text-salvia shrink-0" />
-                            <p className="font-body text-xs text-salvia">Note salvate</p>
-                        </div>
-                    )}
-                </div>
-
-                <div className="flex items-center justify-between flex-wrap gap-3 px-5 py-4 border-t border-white/5 shrink-0">
-                    <p className="font-body text-xs text-nebbia/30">
-                        {ultimaModifica
-                            ? `Ultima modifica: ${ultimaModifica.autore} · ${ultimaModifica.data}`
-                            : 'Mai modificate'}
-                    </p>
-                    <div className="flex gap-2 w-full sm:w-auto">
-                        <button
-                            onClick={onClose}
-                            className="flex-1 sm:flex-none px-4 py-3 sm:py-2 border border-white/10 text-nebbia/50 font-body text-xs hover:text-nebbia transition-colors"
-                        >
-                            Chiudi
-                        </button>
-                        <button
-                            onClick={onSalva}
-                            disabled={salvando}
-                            className="btn-primary text-xs px-4 py-3 sm:py-2 flex-1 sm:flex-none flex items-center justify-center sm:justify-start gap-1.5 disabled:opacity-40"
-                        >
-                            {salvando
-                                ? <span className="animate-spin w-3 h-3 border-2 border-petrolio border-t-transparent rounded-full" />
-                                : <><Save size={11} /> Salva note</>
-                            }
-                        </button>
-                    </div>
-                </div>
+            )}
+            <div className="flex items-center justify-between gap-3 flex-wrap pt-1">
+                <p className="font-body text-xs text-nebbia/30">
+                    {ultimaModifica ? `Ultima modifica: ${ultimaModifica.autore} · ${ultimaModifica.data}` : 'Mai modificate'}
+                </p>
+                <button
+                    onClick={onSalva}
+                    disabled={salvando}
+                    className="btn-primary text-xs px-4 py-3 sm:py-2 w-full sm:w-auto flex items-center justify-center gap-1.5 disabled:opacity-40"
+                >
+                    {salvando
+                        ? <span className="animate-spin w-3 h-3 border-2 border-petrolio border-t-transparent rounded-full" />
+                        : <><Save size={11} /> Salva note</>
+                    }
+                </button>
             </div>
         </div>
     )
@@ -236,7 +198,9 @@ export default function PraticaDettaglio() {
     const [loading, setLoading] = useState(true)
     const [note, setNote] = useState('')
     const [salvandoNote, setSalvando] = useState(false)
-    const [mostraNoteModal, setMostraNoteModal] = useState(false)
+    // 11-12-2026: la pagina è divisa in schede, come quella del cliente (?tab=documenti apre quella scheda)
+    const [searchParams] = useSearchParams()
+    const [tab, setTab] = useState(searchParams.get('tab') || 'panoramica')
     const [noteSalvate, setNoteSalvate] = useState(false)
 
     const [oreDedicate, setOreDedicate] = useState('')
@@ -472,96 +436,100 @@ export default function PraticaDettaglio() {
         }
         : null
 
+    const TABS = [
+        { id: 'panoramica', label: 'Panoramica', icon: Briefcase },
+        { id: 'scadenze', label: 'Scadenze e udienze', icon: Calendar },
+        { id: 'documenti', label: 'Documenti', icon: FileText, conta: documenti.length },
+        { id: 'ricerche', label: 'Ricerche', icon: Search, conta: ricerche.length },
+        { id: 'lex', label: 'Lex', icon: Sparkles },
+        { id: 'note_interne', label: 'Note interne', icon: Lock, segno: haNote },
+    ]
+
     return (
         <div className="space-y-5 px-4 lg:px-6 pb-20">
-            {/* ═══════════════ Header ═══════════════ */}
+            <BackButton to="/pratiche" label="Tutte le pratiche" />
+
+            {/* ═══════════════ Intestazione, come quella del cliente ═══════════════ */}
             <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
                 <div>
-                    <p className="section-label mb-2">Pratica</p>
+                    <p className="section-label mb-2 flex items-center gap-2"><Briefcase size={11} /> Pratica</p>
                     <h1 className="font-display text-2xl sm:text-3xl lg:text-4xl font-light text-nebbia break-words">{pratica.titolo}</h1>
                     <p className="font-body text-sm text-nebbia/40 mt-1">
                         {nomeClienteDisplay(pratica.cliente)} · {pratica.tipo ?? '—'}
                     </p>
                 </div>
-                <div className="flex flex-col items-start lg:items-end gap-3 shrink-0">
-                    <BackToPratiche />
-                    <div className="flex items-center gap-2 flex-wrap justify-start lg:justify-end w-full lg:w-auto">
-                        <button
-                            onClick={() => setMostraNoteModal(true)}
-                            className="relative flex items-center gap-1.5 font-body text-xs text-nebbia/60 border border-white/15 hover:border-oro/40 hover:text-oro hover:bg-oro/5 px-3 py-2.5 lg:py-1.5 transition-colors"
-                        >
-                            <StickyNote size={11} />
-                            Note interne
-                            {haNote && (
-                                <span className="w-1.5 h-1.5 rounded-full bg-oro ml-0.5" />
-                            )}
-                        </button>
-
-                        <Badge label={sc.label} variant={sc.variant} />
-                        {pratica.stato === 'aperta' ? (
-                            mostraEsito ? (
-                                <div className="flex flex-col sm:flex-row sm:items-center gap-2 bg-slate border border-white/10 p-2 w-full lg:w-auto">
-                                    <select
-                                        value={esito}
-                                        onChange={e => setEsito(e.target.value)}
-                                        className="w-full sm:w-auto bg-petrolio border border-white/10 text-nebbia font-body text-xs px-3 py-2.5 lg:py-1.5 outline-none focus:border-oro/50"
-                                    >
-                                        <option value="">Seleziona esito</option>
-                                        <option value="vinta">Vinta</option>
-                                        <option value="persa">Persa</option>
-                                        <option value="transatta">Transatta</option>
-                                        <option value="archiviata">Archiviata</option>
-                                    </select>
-                                    <button
-                                        onClick={async () => {
-                                            if (!esito) return
-                                            await supabase.from('pratiche').update({ stato: 'chiusa', esito }).eq('id', id)
-                                            setPratica(prev => ({ ...prev, stato: 'chiusa', esito }))
-                                            setMostraEsito(false)
-                                        }}
-                                        className="font-body text-xs text-red-400 border border-red-500/30 px-3 py-2.5 lg:py-1.5 hover:bg-red-500/10 transition-colors"
-                                    >
-                                        Conferma chiusura
-                                    </button>
-                                    <button
-                                        onClick={() => { setMostraEsito(false); setEsito('') }}
-                                        className="font-body text-xs text-nebbia/30 hover:text-nebbia transition-colors px-2 py-2.5 lg:py-0"
-                                    >
-                                        Annulla
-                                    </button>
-                                </div>
-                            ) : (
-                                <button
-                                    onClick={() => setMostraEsito(true)}
-                                    className="font-body text-xs text-nebbia/50 hover:text-red-400 border border-white/15 hover:border-red-500/30 hover:bg-red-500/5 px-3 py-2.5 lg:py-1.5 transition-colors"
+                <div className="flex items-center gap-2 flex-wrap justify-start lg:justify-end">
+                    <Badge label={sc.label} variant={sc.variant} />
+                    {pratica.stato === 'aperta' ? (
+                        mostraEsito ? (
+                            <div className="flex flex-col sm:flex-row sm:items-center gap-2 bg-slate border border-white/10 p-2 w-full lg:w-auto">
+                                <select
+                                    value={esito}
+                                    onChange={e => setEsito(e.target.value)}
+                                    className="w-full sm:w-auto bg-petrolio border border-white/10 text-nebbia font-body text-xs px-3 py-2.5 lg:py-1.5 outline-none focus:border-oro/50"
                                 >
-                                    Chiudi pratica
+                                    <option value="">Seleziona esito</option>
+                                    <option value="vinta">Vinta</option>
+                                    <option value="persa">Persa</option>
+                                    <option value="transatta">Transatta</option>
+                                    <option value="archiviata">Archiviata</option>
+                                </select>
+                                <button
+                                    onClick={async () => {
+                                        if (!esito) return
+                                        await supabase.from('pratiche').update({ stato: 'chiusa', esito }).eq('id', id)
+                                        setPratica(prev => ({ ...prev, stato: 'chiusa', esito }))
+                                        setMostraEsito(false)
+                                    }}
+                                    className="font-body text-xs text-red-400 border border-red-500/30 px-3 py-2.5 lg:py-1.5 hover:bg-red-500/10 transition-colors"
+                                >
+                                    Conferma chiusura
                                 </button>
-                            )
+                                <button
+                                    onClick={() => { setMostraEsito(false); setEsito('') }}
+                                    className="font-body text-xs text-nebbia/30 hover:text-nebbia transition-colors px-2 py-2.5 lg:py-0"
+                                >
+                                    Annulla
+                                </button>
+                            </div>
                         ) : (
                             <button
-                                onClick={async () => {
-                                    await supabase.from('pratiche').update({ stato: 'aperta', esito: null }).eq('id', id)
-                                    setPratica(prev => ({ ...prev, stato: 'aperta', esito: null }))
-                                }}
-                                className="font-body text-xs text-salvia/70 border border-salvia/30 bg-salvia/5 hover:bg-salvia/15 px-3 py-2.5 lg:py-1.5 transition-colors"
+                                onClick={() => setMostraEsito(true)}
+                                className="font-body text-xs text-nebbia/50 hover:text-red-400 border border-white/15 hover:border-red-500/30 hover:bg-red-500/5 px-3 py-2.5 lg:py-1.5 transition-colors"
                             >
-                                Riapri pratica
+                                Chiudi pratica
                             </button>
-                        )}
-                    </div>
+                        )
+                    ) : (
+                        <button
+                            onClick={async () => {
+                                await supabase.from('pratiche').update({ stato: 'aperta', esito: null }).eq('id', id)
+                                setPratica(prev => ({ ...prev, stato: 'aperta', esito: null }))
+                            }}
+                            className="font-body text-xs text-salvia/70 border border-salvia/30 bg-salvia/5 hover:bg-salvia/15 px-3 py-2.5 lg:py-1.5 transition-colors"
+                        >
+                            Riapri pratica
+                        </button>
+                    )}
                 </div>
             </div>
 
-            {/* ═══════════════ SEZIONE 1 — Grid 5 colonne ═══════════════ */}
-            <div className="grid grid-cols-1 lg:grid-cols-5 gap-5 lg:items-stretch">
+            {/* ═══════════════ Schede ═══════════════ */}
+            <div className="flex gap-0 border-b border-white/8 overflow-x-auto">
+                {TABS.map(({ id: tid, label, icon: Icon, conta, segno }) => (
+                    <button key={tid} onClick={() => setTab(tid)}
+                        className={`flex shrink-0 items-center gap-2 px-4 py-3 min-h-[44px] font-body text-sm whitespace-nowrap border-b-2 transition-colors ${tab === tid ? 'border-oro text-oro' : 'border-transparent text-nebbia/40 hover:text-nebbia'
+                            } ${tid === 'note_interne' && tab !== tid ? 'text-amber-400/70 hover:text-amber-400' : ''}`}>
+                        <Icon size={14} strokeWidth={1.5} />{label}
+                        {conta > 0 && <span className="font-body text-[10px] text-nebbia/30">{conta}</span>}
+                        {segno && <span className="w-1.5 h-1.5 rounded-full bg-oro" />}
+                    </button>
+                ))}
+            </div>
 
-                {/* SINISTRA (3/5) */}
-                <div className="lg:col-span-3 space-y-5">
-
-                    {/* Riga 1: Dettagli + Controparti affiancati */}
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-
+            {tab === 'panoramica' && (
+                <div className="space-y-5">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
                         {/* Dettagli */}
                         <div className="bg-slate border border-white/5 p-5 space-y-3">
                             <p className="section-label">Dettagli</p>
@@ -644,89 +612,143 @@ export default function PraticaDettaglio() {
                         <ContropartiBox praticaId={id} />
                     </div>
 
-                    {/* Riga 2: Udienze + Termini (full-width) */}
-                    <BoxUdienzeETermini
-                        praticaId={id}
-                        clienteId={pratica.cliente_id}
-                        praticaTitolo={pratica.titolo}
-                        onUdienzaSaved={async () => {
-                            const { data: p } = await supabase
-                                .from('pratiche')
-                                .select('prossima_udienza')
-                                .eq('id', id)
-                                .single()
-                            if (p) setPratica(prev => ({ ...prev, prossima_udienza: p.prossima_udienza }))
-                        }}
-                    />
-                    {/* Riga 3: Documenti (full-width) */}
-                    <div className="bg-slate border border-white/5 p-5">
-                        <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
-                            <p className="section-label">Documenti pratica ({documenti.length})</p>
-                            <Link
-                                to="/archivio"
-                                className="flex items-center gap-1.5 px-3 py-2.5 lg:py-1.5 bg-oro/10 border border-oro/30 text-oro font-body text-xs hover:bg-oro/20 transition-colors"
+                    {/* ═══════════════ Note esito (solo se chiusa) ═══════════════ */}
+                    {pratica.stato === 'chiusa' && pratica.esito && (
+                        <div className="bg-slate border border-white/5 p-5">
+                            <p className="section-label mb-3">Note sull'esito</p>
+                            <p className="font-body text-xs text-nebbia/30 leading-relaxed mb-3">
+                                Perché la pratica si è conclusa così? Cosa ha funzionato o non ha funzionato?
+                            </p>
+                            <textarea
+                                rows={4}
+                                placeholder="Es. La strategia difensiva basata sull'alibi ha funzionato perché..."
+                                value={noteEsito}
+                                onChange={e => setNoteEsito(e.target.value)}
+                                className="w-full bg-petrolio border border-white/10 text-nebbia font-body text-sm px-4 py-3 outline-none focus:border-oro/50 resize-none placeholder:text-nebbia/25"
+                            />
+                            <button
+                                onClick={async () => {
+                                    setSalvandoNoteEsito(true)
+                                    await supabase.from('pratiche').update({ note_esito: noteEsito }).eq('id', id)
+                                    setPratica(prev => ({ ...prev, note_esito: noteEsito }))
+                                    setSalvandoNoteEsito(false)
+                                }}
+                                disabled={salvandoNoteEsito}
+                                className="font-body text-xs text-nebbia/50 border border-white/10 hover:border-white/25 hover:text-nebbia px-4 py-3 lg:py-2 mt-3 transition-colors w-full sm:w-auto"
                             >
-                                <Plus size={11} /> Aggiungi documento
-                            </Link>
+                                {salvandoNoteEsito
+                                    ? <span className="animate-spin w-4 h-4 border-2 border-petrolio border-t-transparent rounded-full" />
+                                    : 'Salva note esito'
+                                }
+                            </button>
                         </div>
-                        <p className="font-body text-xs text-nebbia/30 mb-3">
-                            I documenti vengono salvati nell'archivio dello studio, indicizzati per la ricerca con Lex e collegati a questa pratica.
-                        </p>
-                        {loadingDocs ? (
-                            <div className="flex justify-center py-6">
-                                <span className="animate-spin w-5 h-5 border-2 border-oro border-t-transparent rounded-full" />
+                    )}
+
+                    {/* ═══════════ ZONA PERICOLOSA ═══════════ */}
+                    <div className="pt-5 border-t border-red-500/20">
+                        <div className="flex items-start justify-between flex-wrap gap-3 bg-red-900/5 border border-red-500/20 p-5">
+                            <div>
+                                <p className="font-body text-sm font-medium text-red-400 mb-1">Elimina pratica</p>
+                                <p className="font-body text-xs text-nebbia/40 leading-relaxed max-w-xl">
+                                    Rimuove definitivamente la pratica e i suoi dati (udienze, termini, controparti,
+                                    ricerche, documenti). Le fatture collegate vanno scollegate prima.
+                                </p>
                             </div>
-                        ) : documenti.length === 0 ? (
-                            <div className="flex flex-col items-center justify-center py-8 px-1 text-nebbia/30 text-center">
-                                <FileText size={20} className="mb-2 text-nebbia/20" />
-                                <span className="font-body text-xs">Nessun documento collegato a questa pratica</span>
-                                <span className="font-body text-xs text-nebbia/25 mt-1">Usa "Aggiungi documento" qui sopra per caricarlo</span>
-                            </div>
-                        ) : (
-                            <div className={`space-y-2 ${documenti.length > 5 ? 'lg:max-h-80 lg:overflow-y-auto lg:-mr-1 lg:pr-1' : ''}`}>
-                                {documenti.map(doc => (
-                                    <div key={`${doc.fonte}-${doc.id}`} className="flex items-start justify-between gap-3 p-3 bg-petrolio border border-white/5">
-                                        <div className="flex items-start gap-3 min-w-0 flex-1">
-                                            <FileText size={14} className="text-nebbia/30 shrink-0 mt-0.5" />
-                                            <div className="min-w-0 flex-1">
-                                                <div className="flex items-center gap-2 flex-wrap">
-                                                    <p className="font-body text-sm text-nebbia truncate">{doc.nome_file}</p>
-                                                    {doc.fonte === 'archivio' && (
-                                                        <span className="font-body text-[10px] px-1.5 py-0.5 bg-salvia/10 border border-salvia/25 text-salvia uppercase tracking-wider shrink-0">
-                                                            Archivio
-                                                        </span>
-                                                    )}
-                                                </div>
-                                                {doc.riepilogo && (
-                                                    <p className="font-body text-xs text-nebbia/50 mt-1 line-clamp-2 leading-relaxed">
-                                                        {doc.riepilogo}
-                                                    </p>
-                                                )}
-                                                <p className="font-body text-xs text-nebbia/30 mt-0.5">
-                                                    {doc.autore ? `${doc.autore.nome} ${doc.autore.cognome}` : '—'} · {new Date(doc.created_at).toLocaleDateString('it-IT')}
-                                                    {doc.dimensione && ` · ${(doc.dimensione / 1024 / 1024).toFixed(1)} MB`}
-                                                </p>
-                                            </div>
-                                        </div>
-                                        <div className="flex items-center gap-1 lg:gap-2 shrink-0 -mr-1 lg:mr-0">
-                                            <button onClick={() => scaricaDocumento(doc)} className="p-2.5 lg:p-0 text-nebbia/30 hover:text-oro transition-colors" title="Scarica">
-                                                <Download size={13} />
-                                            </button>
-                                            <button onClick={() => eliminaDocumento(doc)} className="p-2.5 lg:p-0 text-nebbia/30 hover:text-red-400 transition-colors"
-                                                title={doc.fonte === 'archivio' ? 'Rimuovi dalla pratica' : 'Elimina'}>
-                                                <X size={13} />
-                                            </button>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
+                            <button
+                                onClick={() => setMostraEliminaModal(true)}
+                                className="flex items-center justify-center lg:justify-start gap-2 w-full lg:w-auto px-4 py-3 lg:py-2 border border-red-500/40 text-red-400 font-body text-sm hover:bg-red-500/10 transition-colors shrink-0"
+                            >
+                                <Trash2 size={13} /> Elimina pratica
+                            </button>
+                        </div>
                     </div>
                 </div>
+            )}
 
-                {/* DESTRA (2/5) — Ricerche: su telefono cresce con il contenuto (niente scroll dentro
-                    lo scroll), su desktop resta a colonna piena allineata alla colonna sinistra */}
-                <div className="lg:col-span-2 bg-slate border border-white/5 flex flex-col h-auto lg:min-h-0">
+            {tab === 'scadenze' && (
+                <BoxUdienzeETermini
+                    praticaId={id}
+                    clienteId={pratica.cliente_id}
+                    praticaTitolo={pratica.titolo}
+                    onUdienzaSaved={async () => {
+                        const { data: p } = await supabase
+                            .from('pratiche')
+                            .select('prossima_udienza')
+                            .eq('id', id)
+                            .single()
+                        if (p) setPratica(prev => ({ ...prev, prossima_udienza: p.prossima_udienza }))
+                    }}
+                />
+            )}
+
+            {tab === 'documenti' && (
+                <div className="bg-slate border border-white/5 p-5">
+                    <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
+                        <p className="section-label">Documenti pratica ({documenti.length})</p>
+                        <Link
+                            to="/archivio"
+                            className="flex items-center gap-1.5 px-3 py-2.5 lg:py-1.5 bg-oro/10 border border-oro/30 text-oro font-body text-xs hover:bg-oro/20 transition-colors"
+                        >
+                            <Plus size={11} /> Aggiungi documento
+                        </Link>
+                    </div>
+                    <p className="font-body text-xs text-nebbia/30 mb-3">
+                        I documenti vengono salvati nell'archivio dello studio, indicizzati per la ricerca con Lex e collegati a questa pratica.
+                    </p>
+                    {loadingDocs ? (
+                        <div className="flex justify-center py-6">
+                            <span className="animate-spin w-5 h-5 border-2 border-oro border-t-transparent rounded-full" />
+                        </div>
+                    ) : documenti.length === 0 ? (
+                        <div className="flex flex-col items-center justify-center py-8 px-1 text-nebbia/30 text-center">
+                            <FileText size={20} className="mb-2 text-nebbia/20" />
+                            <span className="font-body text-xs">Nessun documento collegato a questa pratica</span>
+                            <span className="font-body text-xs text-nebbia/25 mt-1">Usa "Aggiungi documento" qui sopra per caricarlo</span>
+                        </div>
+                    ) : (
+                        <div className={`space-y-2 ${documenti.length > 5 ? 'lg:max-h-80 lg:overflow-y-auto lg:-mr-1 lg:pr-1' : ''}`}>
+                            {documenti.map(doc => (
+                                <div key={`${doc.fonte}-${doc.id}`} className="flex items-start justify-between gap-3 p-3 bg-petrolio border border-white/5">
+                                    <div className="flex items-start gap-3 min-w-0 flex-1">
+                                        <FileText size={14} className="text-nebbia/30 shrink-0 mt-0.5" />
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex items-center gap-2 flex-wrap">
+                                                <p className="font-body text-sm text-nebbia truncate">{doc.nome_file}</p>
+                                                {doc.fonte === 'archivio' && (
+                                                    <span className="font-body text-[10px] px-1.5 py-0.5 bg-salvia/10 border border-salvia/25 text-salvia uppercase tracking-wider shrink-0">
+                                                        Archivio
+                                                    </span>
+                                                )}
+                                            </div>
+                                            {doc.riepilogo && (
+                                                <p className="font-body text-xs text-nebbia/50 mt-1 line-clamp-2 leading-relaxed">
+                                                    {doc.riepilogo}
+                                                </p>
+                                            )}
+                                            <p className="font-body text-xs text-nebbia/30 mt-0.5">
+                                                {doc.autore ? `${doc.autore.nome} ${doc.autore.cognome}` : '—'} · {new Date(doc.created_at).toLocaleDateString('it-IT')}
+                                                {doc.dimensione && ` · ${(doc.dimensione / 1024 / 1024).toFixed(1)} MB`}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <div className="flex items-center gap-1 lg:gap-2 shrink-0 -mr-1 lg:mr-0">
+                                        <button onClick={() => scaricaDocumento(doc)} className="p-2.5 lg:p-0 text-nebbia/30 hover:text-oro transition-colors" title="Scarica">
+                                            <Download size={13} />
+                                        </button>
+                                        <button onClick={() => eliminaDocumento(doc)} className="p-2.5 lg:p-0 text-nebbia/30 hover:text-red-400 transition-colors"
+                                            title={doc.fonte === 'archivio' ? 'Rimuovi dalla pratica' : 'Elimina'}>
+                                            <X size={13} />
+                                        </button>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {tab === 'ricerche' && (
+                <div className="bg-slate border border-white/5 flex flex-col">
 
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 lg:gap-0 px-4 py-3 border-b border-white/5 shrink-0">
                         <p className="section-label">Ricerche e descrizione causa ({ricerche.length})</p>
@@ -833,74 +855,20 @@ export default function PraticaDettaglio() {
                         ))}
                     </div>
                 </div>
-            </div>
-
-            {/* ═══════════════ Note esito (solo se chiusa) ═══════════════ */}
-            {pratica.stato === 'chiusa' && pratica.esito && (
-                <div className="bg-slate border border-white/5 p-5">
-                    <p className="section-label mb-3">Note sull'esito</p>
-                    <p className="font-body text-xs text-nebbia/30 leading-relaxed mb-3">
-                        Perché la pratica si è conclusa così? Cosa ha funzionato o non ha funzionato?
-                    </p>
-                    <textarea
-                        rows={4}
-                        placeholder="Es. La strategia difensiva basata sull'alibi ha funzionato perché..."
-                        value={noteEsito}
-                        onChange={e => setNoteEsito(e.target.value)}
-                        className="w-full bg-petrolio border border-white/10 text-nebbia font-body text-sm px-4 py-3 outline-none focus:border-oro/50 resize-none placeholder:text-nebbia/25"
-                    />
-                    <button
-                        onClick={async () => {
-                            setSalvandoNoteEsito(true)
-                            await supabase.from('pratiche').update({ note_esito: noteEsito }).eq('id', id)
-                            setPratica(prev => ({ ...prev, note_esito: noteEsito }))
-                            setSalvandoNoteEsito(false)
-                        }}
-                        disabled={salvandoNoteEsito}
-                        className="font-body text-xs text-nebbia/50 border border-white/10 hover:border-white/25 hover:text-nebbia px-4 py-3 lg:py-2 mt-3 transition-colors w-full sm:w-auto"
-                    >
-                        {salvandoNoteEsito
-                            ? <span className="animate-spin w-4 h-4 border-2 border-petrolio border-t-transparent rounded-full" />
-                            : 'Salva note esito'
-                        }
-                    </button>
-                </div>
             )}
 
-            {/* ═══════════════ SEZIONE 2 — Lex per la pratica (box unico) ═══════════════ */}
-            <div>
+            {tab === 'lex' && (
                 <ChatPratica praticaId={id} titoloPratica={pratica.titolo} />
-            </div>
+            )}
 
-            {/* ═══════════ ZONA PERICOLOSA ═══════════ */}
-            <div className="pt-8 mt-8 border-t border-red-500/20">
-                <div className="flex items-start justify-between flex-wrap gap-3 bg-red-900/5 border border-red-500/20 p-5">
-                    <div>
-                        <p className="font-body text-sm font-medium text-red-400 mb-1">Elimina pratica</p>
-                        <p className="font-body text-xs text-nebbia/40 leading-relaxed max-w-xl">
-                            Rimuove definitivamente la pratica e i suoi dati (udienze, termini, controparti,
-                            ricerche, documenti). Le fatture collegate vanno scollegate prima.
-                        </p>
-                    </div>
-                    <button
-                        onClick={() => setMostraEliminaModal(true)}
-                        className="flex items-center justify-center lg:justify-start gap-2 w-full lg:w-auto px-4 py-3 lg:py-2 border border-red-500/40 text-red-400 font-body text-sm hover:bg-red-500/10 transition-colors shrink-0"
-                    >
-                        <Trash2 size={13} /> Elimina pratica
-                    </button>
-                </div>
-            </div>
-
-            {/* Modale Note interne */}
-            {mostraNoteModal && (
-                <NoteInterneModal
+            {tab === 'note_interne' && (
+                <NoteInterne
                     note={note}
                     setNote={setNote}
                     onSalva={salvaNote}
                     salvando={salvandoNote}
                     salvate={noteSalvate}
                     ultimaModifica={ultimaModifica}
-                    onClose={() => setMostraNoteModal(false)}
                 />
             )}
 
