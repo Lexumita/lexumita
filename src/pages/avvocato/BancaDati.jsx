@@ -6,6 +6,7 @@ import { useState, useEffect, useRef, Fragment } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
 import { campiDocumentoOrigine, origineDaDocumenti, MAX_DOCUMENTI_PER_DOMANDA } from '@/lib/documentoOrigine'
+import { notaLimite, senzaNotaLimite, serveConsiglioAllegati, CONSIGLIO_ALLEGATI } from '@/lib/notaLimite'
 import { escapeHtml } from '@/lib/escapeHtml'
 import { sanitizzaErrore } from '@/lib/sanitizzaErrore'
 import { useAuth } from '@/context/AuthContext'
@@ -1131,7 +1132,14 @@ function RicercaAI({ codice, onRisultato, crediti, setCrediti, messaggi, onAggio
                             if (eventoCorrente === 'done') {
                                 doneRicevuto = true
                                 if (data.stop_reason === 'max_tokens') {
-                                    setErrore('La risposta ha raggiunto il limite di lunghezza: il finale potrebbe essere incompleto. Puoi chiedere "continua" per la parte restante.')
+                                    // 13-12-2026: Lex chiude la risposta con una nota su come proseguire (per i documenti da
+                                    // scaricare resta l'avviso, perché la nota finirebbe dentro il Word)
+                                    if (data.meta?.documento) {
+                                        setErrore('La risposta ha raggiunto il limite di lunghezza: il finale potrebbe essere incompleto. Puoi chiedere "continua" per la parte restante.')
+                                    } else {
+                                        testoAccumulato += notaLimite(inviati.length)
+                                        setStreamingTesto(testoAccumulato)
+                                    }
                                 }
                                 metaFinale = data.meta
                                 tipoRisposta = data.tipo_risposta
@@ -1215,7 +1223,7 @@ function RicercaAI({ codice, onRisultato, crediti, setCrediti, messaggi, onAggio
         try {
             const { scaricaPdfRisposta } = await import('@/lib/pdf/pdfRisposta')
             const domandaDellaRisposta = conversazione.slice(0, indice).reverse().find((m) => m.role === 'user')?.content ?? ''
-            const { avviso } = await scaricaPdfRisposta({ domanda: domandaDellaRisposta, risposta: conversazione[indice].content })
+            const { avviso } = await scaricaPdfRisposta({ domanda: domandaDellaRisposta, risposta: senzaNotaLimite(conversazione[indice].content) })
             setPdf({ indice, lavoro: false, messaggio: avviso ?? '' })
         } catch (e) {
             setPdf({ indice, lavoro: false, messaggio: sanitizzaErrore(e) ?? 'Non sono riuscito a creare il PDF. Riprova tra qualche istante.' })
@@ -1657,6 +1665,14 @@ function RicercaAI({ codice, onRisultato, crediti, setCrediti, messaggi, onAggio
                     </div>
                     )
                 })}
+
+                {/* 13-12-2026: con più documenti lunghi, il consiglio di procedere una domanda alla volta */}
+                {serveConsiglioAllegati(documenti) && (
+                    <p className="font-body text-xs text-oro/75 flex items-start gap-1.5 leading-relaxed">
+                        <Sparkles size={11} className="shrink-0 mt-0.5" />
+                        {CONSIGLIO_ALLEGATI}
+                    </p>
+                )}
 
                 {/* Documenti in lettura, uno alla volta: intanto la domanda aspetta */}
                 {inLettura.map((v, i) => (
