@@ -11,6 +11,7 @@ import { supabase } from '@/lib/supabase'
 import { linkConsulenza } from '@/lib/provaGratuita'
 
 const CHIAVE_VISTA = 'lexum_prova_finita_vista'
+const GIORNI_AVVISO = 30
 
 function vistaPrima() {
     try { return !!window.sessionStorage.getItem(CHIAVE_VISTA) } catch { return false }
@@ -80,6 +81,10 @@ export default function AvvisoProva() {
             </div>
         )
     }
+
+    // 15-12-2026: mentre la prova dura, l'avviso compare solo negli ultimi 30 giorni (una prova allungata a mano
+    // mostrava «attiva fino al …» mesi prima), come su lexum.ch
+    if (scadenza.getTime() - Date.now() > GIORNI_AVVISO * 86400000) return null
 
     return (
         <div className="bg-slate border border-oro/25 p-4 sm:p-5 relative overflow-hidden">
