@@ -212,14 +212,14 @@ function TabPanoramica({ fatture, clienti, pagamenti = [] }) {
                     {meseDati.map(m => (
                         <div key={m.key} className="flex-1 flex flex-col items-center gap-1.5">
                             <div className="w-full flex items-end gap-1 h-36">
-                                <div className="flex-1 flex items-end">
+                                <div className="flex-1 h-full flex items-end">
                                     <div
                                         className="w-full bg-oro/70 hover:bg-oro transition-colors min-h-[2px]"
                                         style={{ height: `${(m.emesso / maxValore) * 100}%` }}
                                         title={`Emesso: ${formatImporto(m.emesso)}`}
                                     />
                                 </div>
-                                <div className="flex-1 flex items-end">
+                                <div className="flex-1 h-full flex items-end">
                                     <div
                                         className="w-full bg-salvia/70 hover:bg-salvia transition-colors min-h-[2px]"
                                         style={{ height: `${(m.incassato / maxValore) * 100}%` }}
