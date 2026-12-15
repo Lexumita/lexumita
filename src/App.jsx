@@ -89,6 +89,7 @@ import Strumenti from './pages/strumenti/Strumenti'
 import CalcoloParcella from './pages/strumenti/CalcoloParcella'
 import CreaFattura from './pages/strumenti/CreaFattura'
 import CalcoloDanno from './pages/strumenti/CalcoloDanno'
+import Soluzione from './pages/Soluzione'
 import Costituzione from './pages/costituzione/Costituzione'
 import CostituzioneArticolo from './pages/costituzione/CostituzioneArticolo'
 import Novita from './pages/Novita'
@@ -214,6 +215,7 @@ export default function App() {
               <Route path="/strumenti" element={<VetrinaLayout><Strumenti /></VetrinaLayout>} />
               <Route path="/strumenti/calcolo-parcella-avvocato" element={<VetrinaLayout><CalcoloParcella /></VetrinaLayout>} />
               <Route path="/strumenti/crea-fattura" element={<VetrinaLayout><CreaFattura /></VetrinaLayout>} />
+              <Route path="/soluzioni/:pagina" element={<VetrinaLayout><Soluzione /></VetrinaLayout>} />
               <Route path="/strumenti/calcolo-danno-biologico" element={<VetrinaLayout><CalcoloDanno /></VetrinaLayout>} />
               <Route path="/costituzione" element={<VetrinaLayout><Costituzione /></VetrinaLayout>} />
               <Route path="/costituzione/:slug" element={<VetrinaLayout><CostituzioneArticolo /></VetrinaLayout>} />

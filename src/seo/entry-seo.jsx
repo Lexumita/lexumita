@@ -21,6 +21,7 @@ import Strumenti from '@/pages/strumenti/Strumenti'
 import CalcoloParcella from '@/pages/strumenti/CalcoloParcella'
 import CreaFattura from '@/pages/strumenti/CreaFattura'
 import CalcoloDanno from '@/pages/strumenti/CalcoloDanno'
+import Soluzione from '@/pages/Soluzione'
 import Costituzione from '@/pages/costituzione/Costituzione'
 import CostituzioneArticolo from '@/pages/costituzione/CostituzioneArticolo'
 
@@ -42,6 +43,7 @@ export function disegna(percorso, dati = {}) {
                             <Route path="/strumenti/calcolo-parcella-avvocato" element={pagina(<CalcoloParcella />)} />
                             <Route path="/strumenti/crea-fattura" element={pagina(<CreaFattura />)} />
                             <Route path="/strumenti/calcolo-danno-biologico" element={pagina(<CalcoloDanno />)} />
+                            <Route path="/soluzioni/:pagina" element={pagina(<Soluzione />)} />
                             <Route path="/costituzione" element={pagina(<Costituzione />)} />
                             <Route path="/costituzione/:slug" element={pagina(<CostituzioneArticolo preCitazioni={dati.citazioni} />)} />
                             <Route path="/novita" element={pagina(<Novita preArticoli={dati.articoli} />)} />

@@ -45,6 +45,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
 import { ARGOMENTI } from '../src/lib/argomenti.js'
 import { HUB_STRUMENTI, STRUMENTI } from '../src/lib/strumenti/testi.js'
+import { SOLUZIONI } from '../src/lib/soluzioni.js'
 import { PERCORSO as COSTITUZIONE, AGGIORNATA_AL, META_INDICE, CON_PAGINA, percorsoDi, titoloDi, metaDi, citatoDa } from '../src/lib/costituzione/index.js'
 
 const DIST = resolve(process.cwd(), 'dist')
@@ -186,6 +187,36 @@ for (const x of STRUMENTI) {
       inLanguage: 'it-IT',
       isAccessibleForFree: true,
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+      provider: { '@type': 'Organization', name: 'Lexum', url: `${SITE}/` },
+    }, {
+      '@type': 'FAQPage',
+      mainEntity: x.domande.map(({ d, r }) => ({
+        '@type': 'Question',
+        name: d,
+        acceptedAnswer: { '@type': 'Answer', text: r },
+      })),
+    }],
+  })
+  count++
+}
+
+// Le pagine per chi cerca di comprare (src/lib/soluzioni.js, 15-12-2026): senza prezzi
+for (const x of SOLUZIONI) {
+  const url = `${SITE}${x.percorso}`
+  scriviTestata(`soluzioni/${x.slug}/index.html`, url, {
+    title: x.metaTitolo,
+    description: x.metaDescrizione,
+    ogTitle: x.metaTitolo,
+    ogDescription: x.metaDescrizione,
+    corpo: testoDi(x.percorso),
+    jsonLd: [{
+      '@type': 'SoftwareApplication',
+      name: 'Lexum',
+      description: x.metaDescrizione,
+      url,
+      applicationCategory: 'BusinessApplication',
+      operatingSystem: 'Web',
+      inLanguage: 'it-IT',
       provider: { '@type': 'Organization', name: 'Lexum', url: `${SITE}/` },
     }, {
       '@type': 'FAQPage',
@@ -397,6 +428,7 @@ if (NOVITA_ATTIVA) {
       `  <url>\n    <loc>${loc}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>${freq}</changefreq>\n    <priority>${prio}</priority>\n  </url>\n`
     let voci = voce(`${SITE}${HUB_STRUMENTI.percorso}`, giorno(), 'monthly', '0.8')
     for (const x of STRUMENTI) voci += voce(`${SITE}${x.percorso}`, giorno(), 'monthly', '0.8')
+    for (const x of SOLUZIONI) voci += voce(`${SITE}${x.percorso}`, giorno(), 'monthly', '0.8')
     voci += voce(`${SITE}${COSTITUZIONE}`, AGGIORNATA_AL, 'monthly', '0.8')
     for (const v of CON_PAGINA) voci += voce(`${SITE}${percorsoDi(v)}`, v.inVigoreDal || AGGIORNATA_AL, 'yearly', '0.6')
     voci += voce(`${SITE}/novita`, giorno(articoli[0]?.pubblicato_il), 'weekly', '0.8')
