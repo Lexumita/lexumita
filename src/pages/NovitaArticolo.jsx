@@ -16,6 +16,9 @@ import StaticoPronto from '@/components/StaticoPronto'
 
 const SITO = 'https://www.lexum.it'
 
+// «https://www.lexum.it/novita/…» → «/novita/…»: una pagina del sito, non un sito esterno
+const percorsoInterno = (href) => /^https:\/\/(?:www\.)?lexum\.it(\/[^\s]*)?$/.exec(href ?? '')?.[1] ?? null
+
 // Il markdown prende i caratteri del sito, non quelli di default del browser.
 const TESTO = {
     h1: ({ children }) => <h2 className="font-display text-3xl font-light text-nebbia mt-10 mb-4">{children}</h2>,
@@ -26,9 +29,10 @@ const TESTO = {
     ol: ({ children }) => <ol className="list-decimal pl-5 space-y-2 mb-5 font-body text-base text-nebbia/70">{children}</ol>,
     li: ({ children }) => <li className="leading-relaxed">{children}</li>,
     strong: ({ children }) => <strong className="text-nebbia font-medium">{children}</strong>,
-    // Gli articoli della Costituzione portano alla nostra pagina, che rimanda a Normattiva (08-11-2026)
+    // Gli articoli della Costituzione portano alla nostra pagina, che rimanda a Normattiva (08-11-2026).
+    // I collegamenti a lexum.it restano nella stessa scheda (15-12-2026); gli altri siti si aprono a parte.
     a: ({ href, children }) => {
-        const interna = paginaDaNormattiva(href)
+        const interna = paginaDaNormattiva(href) ?? percorsoInterno(href)
         if (interna) return <Link to={interna} className="text-oro hover:underline">{children}</Link>
         return <a href={href} target="_blank" rel="noreferrer noopener" className="text-oro hover:underline">{children}</a>
     },
